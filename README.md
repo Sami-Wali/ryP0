@@ -9,3 +9,11 @@ Unsigned simulator build:
 ```sh
 xcodebuild -project ryP0.xcodeproj -scheme ryP0 -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
+
+## License
+
+The ryP0 Client source code is licensed under the GNU General Public License,
+version 3 only (SPDX: GPL-3.0-only). See [LICENSE](LICENSE).
+
+Third-party artwork, trademarks, and other assets remain subject to their
+respective rights and licenses.
