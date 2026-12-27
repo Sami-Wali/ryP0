@@ -78,8 +78,13 @@ final class RegisteredInstallerStore: ObservableObject {
 /// Dynamic destinations appear alongside the existing built-in integrations.
 struct RegisteredInstallerMenu: View {
     @ObservedObject private var registry = RegisteredInstallerStore.shared
-    var format: AppPackageFormat? = nil
+    let format: AppPackageFormat?
     let action: (RegisteredInstaller) -> Void
+
+    init(format: AppPackageFormat? = nil, action: @escaping (RegisteredInstaller) -> Void) {
+        self.format = format
+        self.action = action
+    }
 
     var body: some View {
         ForEach(registry.installers.filter { installer in format.map { installer.formats.contains($0.rawValue) } ?? true }) { installer in
@@ -92,6 +97,8 @@ struct RegisteredInstallerMenu: View {
 
 struct RegisteredInstallerSettings: View {
     @ObservedObject private var registry = RegisteredInstallerStore.shared
+
+    init() {}
 
     var body: some View {
         Section("Connected Installers") {
