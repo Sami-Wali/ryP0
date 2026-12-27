@@ -1,0 +1,246 @@
+import SwiftUI
+import UIKit
+
+// MARK: - Root Tab Screen
+
+struct RootTabScreen: View {
+
+    // MARK: - Dependencies and State
+
+    @StateObject private var themeMotionClock = ThemeMotionClock()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var locale
+    private let installedApps: InstalledAppContainersStore
+    private let downloads: DownloadStore
+    @State private var selectedTab: AppTab
+    @State private var visitedTabs: Set<AppTab>
+    @State private var appsScrollToTopRequest = 0
+    @State private var keyboardVisible = false
+    @StateObject private var winterSnowScene: WinterSnowScene
+    @AppStorage("ryp0.hasCompletedOnboarding") private var hasCompletedOnboarding = false
+    @AppStorage(WhatsNewScreen.seenPreferenceKey) private var hasSeenWhatsNew = false
+    @AppStorage(InstallerAvailability.setupContainerPreferenceKey) private var configuredContainer: String?
+    @State private var showingLaunchIntro = false
+    @State private var launchIntroShowsSetup = false
+    @AppStorage("ryp0.native.appearance") private var appearance = 0
+    @AppStorage("ryp0.native.accent") private var accent = AppAccent.blue.rawValue
+    @EnvironmentObject private var catalog: CatalogStore
+    @Environment(\.scenePhase) private var scenePhase
+    private var selectedAppearance: AppAppearance { AppAppearance(storedValue: appearance) }
+    private var selectedAccent: AppAccent {
+        selectedAppearance.visualTheme.accent(AppAccent(rawValue: accent) ?? .blue)
+    }
+    private var isClassic: Bool { selectedAppearance.visualTheme == .ios3 }
+    private var themeShouldAnimate: Bool {
+        selectedAppearance == .ps3 && scenePhase == .active && !reduceMotion
+    }
+    private var shouldShowWhatsNew: Bool { WhatsNewScreen.isCurrentRelease && !hasSeenWhatsNew }
+
+    // MARK: - Initialization
+
+    init(initialTab: AppTab = .apps, installedApps: InstalledAppContainersStore? = nil,
+         downloads: DownloadStore? = nil, winterSnowScene: WinterSnowScene? = nil) {
+        _winterSnowScene = StateObject(wrappedValue: winterSnowScene ?? WinterSnowScene())
+        self.downloads = downloads ?? .shared
+        self.installedApps = installedApps ?? .shared
+        let defaultTab: AppTab
+        if initialTab != .apps {
+            defaultTab = initialTab
+        } else if let saved = UserDefaults.standard.string(forKey: "ryp0.selectedTab"),
+                  let restored = AppTab(rawValue: saved) {
+            defaultTab = restored
+        } else {
+            defaultTab = initialTab
+        }
+        _selectedTab = State(initialValue: defaultTab)
+        _visitedTabs = State(initialValue: [defaultTab])
+    }
+
+    // MARK: - Native Tabs
+
+    private var nativeTabs: some View {
+        TabView(selection: $selectedTab) {
+            nativeContent(.apps)
+                .background {
+                    NativeAppsTabSelectionObserver {
+                        appsScrollToTopRequest += 1
+                    }
+                    .frame(width: 0, height: 0)
+                }
+                .background { NativeTabPagePreloader().frame(width: 0, height: 0) }
+                .environment(\.appTabIsActive, selectedTab == .apps)
+                .tabItem { Image(systemName: "square.stack.3d.up").accessibilityLabel(AppTab.apps.title(for: locale)) }
+                .tag(AppTab.apps)
+
+            nativeContent(.updates)
+                .environment(\.appTabIsActive, selectedTab == .updates)
+                .tabItem { Image(systemName: "clock.arrow.circlepath").accessibilityLabel(AppTab.updates.title(for: locale)) }
+                .tag(AppTab.updates)
+            nativeContent(.addApp)
+                    .environment(\.appTabIsActive, selectedTab == .addApp)
+                    .tabItem { Image(systemName: "plus.circle").accessibilityLabel(AppTab.addApp.title(for: locale)) }
+                    .tag(AppTab.addApp)
+            nativeContent(.downloads)
+                .environment(\.appTabIsActive, selectedTab == .downloads)
+                .tabItem { Image(systemName: "arrow.down.circle").accessibilityLabel(AppTab.downloads.title(for: locale)) }
+                .tag(AppTab.downloads)
+
+            nativeContent(.settings)
+                .environment(\.appTabIsActive, selectedTab == .settings)
+                .tabItem { Image(systemName: "gearshape").accessibilityLabel(AppTab.settings.title(for: locale)) }
+                .tag(AppTab.settings)
+
+        }
+    }
+
+    @ViewBuilder private func nativeContent(_ tab: AppTab) -> some View {
+        customScreen(tab)
+            .environment(\.appSharesWinterBackground, true)
+            .environment(\.winterSnowScene, tab == .apps ? winterSnowScene : nil)
+    }
+
+    @ViewBuilder private func customScreen(_ tab: AppTab) -> some View {
+        switch tab {
+        case .apps: AppsScreen(scrollToTopRequest: appsScrollToTopRequest)
+        case .updates: UpdatesScreen(containers: installedApps)
+        case .addApp:
+            RequestAppScreen()
+        case .downloads: DownloadsScreen(openApps: { selectedTab = .apps })
+        case .settings: SettingsScreen()
+        }
+    }
+
+    // MARK: - Custom Tabs
+
+    private var customTabs: some View {
+        VStack(spacing: 0) {
+            // Mount a tab only when first visited, then keep its navigation/form state.
+            // No hidden system tab bar remains to consume or override the bottom inset.
+            ZStack {
+                ForEach(AppTab.allCases.filter { visitedTabs.contains($0) || $0 == selectedTab }) { tab in
+                    customScreen(tab)
+                        .environment(\.appTabIsActive, tab == selectedTab)
+                        .opacity(tab == selectedTab ? 1 : 0)
+                        .allowsHitTesting(tab == selectedTab)
+                        .accessibilityHidden(tab != selectedTab)
+                        .zIndex(tab == selectedTab ? 1 : 0)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if !keyboardVisible {
+                ClassicDownloadTabBar(selection: Binding(
+                    get: { selectedTab },
+                    set: { tab in
+                        selectedTab = tab
+                        if tab == .apps { appsScrollToTopRequest += 1 }
+                    }
+                ),
+                    containers: installedApps,
+                    downloads: downloads)
+            }
+        }
+        .background(alignment: .bottom) {
+            Color.black.ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    // MARK: - View
+
+    var body: some View {
+        Group {
+            if isClassic { customTabs } else { nativeTabs }
+        }
+        .background {
+            if selectedAppearance == .winter {
+                // Keep the landscape and falling snow behind the native pages
+                // so both stay in window coordinates as the pages slide.
+                ZStack {
+                    WinterBackground()
+                    WinterSnowOverlay(collectsSnow: selectedTab == .apps)
+                        .environment(\.winterSnowScene, winterSnowScene)
+                }
+                .ignoresSafeArea()
+            }
+        }
+        .overlay(alignment: .bottom) {
+            DownloadTabNotifications(
+                downloads: downloads,
+                containers: installedApps,
+                selectedTab: $selectedTab,
+                keyboardVisible: keyboardVisible,
+                theme: selectedAppearance.visualTheme,
+                selectedAccent: selectedAccent
+            )
+        }
+        .environment(\.appVisualTheme, selectedAppearance.visualTheme)
+        .environment(\.themeMotionClock, themeMotionClock)
+        .preferredColorScheme(selectedAppearance.colorScheme)
+        .tint(selectedAccent.color)
+        .onChange(of: themeShouldAnimate, initial: true) { _, active in
+            themeMotionClock.setRunning(active)
+        }
+        .onChange(of: selectedAppearance) { _, next in
+            if next != .winter { winterSnowScene.reset() }
+        }
+        .onAppear {
+            themeMotionClock.setRunning(themeShouldAnimate)
+            guard NSClassFromString("XCTestCase") == nil, !showingLaunchIntro else { return }
+            launchIntroShowsSetup = !hasCompletedOnboarding && LiveContainerSession.current.hostInstaller != .kagura
+            showingLaunchIntro = launchIntroShowsSetup || shouldShowWhatsNew
+        }
+        .fullScreenCover(isPresented: $showingLaunchIntro) {
+            if launchIntroShowsSetup {
+                OnboardingSetupScreen(isCompleted: Binding(
+                    get: { hasCompletedOnboarding },
+                    set: { completed in
+                        hasCompletedOnboarding = completed
+                        guard completed else { return }
+                        if shouldShowWhatsNew {
+                            launchIntroShowsSetup = false
+                        } else {
+                            showingLaunchIntro = false
+                        }
+                    }
+                ))
+            } else {
+                WhatsNewScreen {
+                    hasSeenWhatsNew = true
+                    showingLaunchIntro = false
+                }
+            }
+        }
+        .onDisappear { themeMotionClock.setRunning(false) }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            keyboardVisible = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardVisible = false
+        }
+        .onOpenURL { url in
+            let scheme = "ryp0"
+            if url.scheme == scheme && url.host == "downloads" { selectedTab = .downloads }
+        }
+        .task(id: catalog.sources.map(\.url)) {
+            InstallerAvailability.shared.refresh()
+            await installedApps.refresh(sources: catalog.sources, force: false)
+        }
+        .onChange(of: selectedTab) { _, tab in
+            UserDefaults.standard.set(tab.rawValue, forKey: "ryp0.selectedTab")
+            visitedTabs.insert(tab)
+        }
+        .onChange(of: configuredContainer) { _, _ in InstallerAvailability.shared.refresh() }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active {
+                downloads.applicationDidBecomeActive()
+                InstallerAvailability.shared.refresh()
+                catalog.refreshIfNeeded()
+                Task {
+                    await downloads.refreshBackgroundTransfers()
+                    await installedApps.refresh(sources: catalog.sources, force: false, rescanAfterCurrent: true)
+                }
+            } else if phase == .background {
+                downloads.applicationDidEnterBackground()
+            }
+        }
+    }
+}

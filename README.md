@@ -1,0 +1,11 @@
+# ryP0
+
+The ryP0 catalog client for iOS.
+
+Requires Xcode with the iOS SDK. Open `ryP0.xcodeproj` and select the `ryP0` scheme. Configure your own signing in Xcode for device builds.
+
+Unsigned simulator build:
+
+```sh
+xcodebuild -project ryP0.xcodeproj -scheme ryP0 -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+```
