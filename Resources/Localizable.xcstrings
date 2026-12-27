@@ -1452,29 +1452,6 @@
         }
       }
     },
-    "Another Nyxian installation is still running.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا تزال هناك عملية تثبيت أخرى قيد التشغيل في Nyxian."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Another Nyxian installation is still running."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "別のNyxianインストール処理が実行中です。"
-          }
-        }
-      }
-    },
     "App": {
       "extractionState": "manual",
       "localizations": {
@@ -2807,29 +2784,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "インストール済みアプリを確認"
-          }
-        }
-      }
-    },
-    "Check Nyxian's Applications screen. This runtime path does not perform the host importer's signing step; if the app cannot launch, import the saved IPA there.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تحقق من شاشة التطبيقات في Nyxian. لا يُجري مسار التشغيل هذا خطوة التوقيع الخاصة بأداة استيراد المضيف؛ فإذا تعذر تشغيل التطبيق، استورد ملف IPA المحفوظ من هناك."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check Nyxian's Applications screen. This runtime path does not perform the host importer's signing step; if the app cannot launch, import the saved IPA there."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nyxianの「Applications」画面を確認してください。この実行パスではホストインポーターによる署名が行われないため、アプリが起動しない場合は保存したIPAをNyxian内でインポートしてください。"
           }
         }
       }
@@ -6636,29 +6590,6 @@
         }
       }
     },
-    "Install in Nyxian": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تثبيت في Nyxian"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Install in Nyxian"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nyxianでインストール"
-          }
-        }
-      }
-    },
     "Install the TrollStore edition of ryP0 through TrollStore to detect installed apps automatically.": {
       "extractionState": "manual",
       "localizations": {
@@ -6959,29 +6890,6 @@
         }
       }
     },
-    "Installing in Nyxian…": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جارٍ التثبيت في Nyxian…"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installing in Nyxian…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nyxianにインストール中…"
-          }
-        }
-      }
-    },
     "iOS 3": {
       "extractionState": "manual",
       "localizations": {
@@ -7001,29 +6909,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "iOS 3"
-          }
-        }
-      }
-    },
-    "IPA accepted by Nyxian": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تم قبول ملف IPA في Nyxian"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IPA accepted by Nyxian"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NyxianがIPAを受け付けました"
           }
         }
       }
@@ -8659,98 +8544,6 @@
         }
       }
     },
-    "Nyxian": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nyxian"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nyxian"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nyxian"
-          }
-        }
-      }
-    },
-    "Nyxian did not accept this IPA. Save the downloaded file and import it from Nyxian's Applications screen, where Nyxian can sign it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم يقبل Nyxian ملف IPA هذا. يرجى حفظ الملف المنزّل واستيراده من شاشة التطبيقات داخل Nyxian، حيث يمكنه توقيعه."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nyxian did not accept this IPA. Save the downloaded file and import it from Nyxian's Applications screen, where Nyxian can sign it."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NyxianがこのIPAを受け付けませんでした。ダウンロードしたファイルを保存し、署名可能なNyxianの「Applications」画面からインポートしてください。"
-          }
-        }
-      }
-    },
-    "Nyxian did not allow ryP0 to connect to its install service. You can save the downloaded IPA and import it in Nyxian without downloading it again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم يسمح Nyxian لتطبيق ryP0 بالاتصال بخدمة التثبيت الخاصة به. يمكنك حفظ ملف IPA المنزّل واستيراده داخل Nyxian دون الحاجة لتنزيله مجدداً."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nyxian did not allow ryP0 to connect to its install service. You can save the downloaded IPA and import it in Nyxian without downloading it again."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nyxianへのインストール接続が許可されませんでした。ダウンロード済みのIPAを保存すれば、再ダウンロードせずにNyxian内でインポートできます。"
-          }
-        }
-      }
-    },
-    "Nyxian has not replied yet. The installation may still be running. Check its Applications screen before trying again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم يستجب Nyxian بعد؛ قد لا تزال عملية التثبيت قيد التشغيل. تحقق من شاشة التطبيقات فيه قبل إعادة المحاولة."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nyxian has not replied yet. The installation may still be running. Check its Applications screen before trying again."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nyxianから応答がありません。インストールが継続中の可能性があります。再試行する前にNyxianの「Applications」画面を確認してください。"
-          }
-        }
-      }
-    },
     "OK": {
       "extractionState": "manual",
       "localizations": {
@@ -8909,29 +8702,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@内でryP0を開くか、そのDocumentsまたはApplicationsフォルダを選択してください。"
-          }
-        }
-      }
-    },
-    "Open ryP0 inside Nyxian to use its installer.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "افتح ryP0 داخل Nyxian لاستخدام أداة التثبيت الخاصة به."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open ryP0 inside Nyxian to use its installer."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "インストーラーを使用するには、Nyxian内でryP0を開いてください。"
           }
         }
       }

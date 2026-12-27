@@ -102,7 +102,7 @@ final class InstallerAvailabilityTests: XCTestCase {
     func testKaguraClassPrefixIsCaseSensitiveAndAnchored() {
         XCTAssertTrue(KaguraRuntime.isGuestClassName("KGGuestRuntime"))
         XCTAssertTrue(KaguraRuntime.isGuestClassName("KGApplicationWorkspace"))
-        for name in ["NSObject", "LDEApplicationWorkspace", "SomeKGClass", "kgGuestRuntime", ""] {
+        for name in ["NSObject", "OtherApplicationWorkspace", "SomeKGClass", "kgGuestRuntime", ""] {
             XCTAssertFalse(KaguraRuntime.isGuestClassName(name))
         }
     }

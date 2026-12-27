@@ -139,10 +139,6 @@
 			isa = PBXBuildFile;
 			fileRef = 1C6D1E00492553ED2FD42F9A /* PackageFileExportSheet.swift */;
 		};
-		2CDEA365C702F9924EDD3ECE /* NyxianRuntime.swift in Sources */ = {
-			isa = PBXBuildFile;
-			fileRef = DC17A5A1CA213EC685C56A4F /* NyxianRuntime.swift */;
-		};
 		2DF196047D280A63F0CDDB3E /* InstalledVersionComparison.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = E9E28053651E7404D8E8E169 /* InstalledVersionComparison.swift */;
@@ -194,6 +190,10 @@
 		3BDBEBE0AFA27A5BBA9A480E /* RequestAppScreen.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = E68038941E172B0B60DB356C /* RequestAppScreen.swift */;
+		};
+		3E91D33401D111A55E626370 /* RegisteredInstallerStore.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = C8436AA582A650DD80E656AB /* RegisteredInstallerStore.swift */;
 		};
 		3F4A5355D10452E55F914514 /* VersionChannel.swift in Sources */ = {
 			isa = PBXBuildFile;
@@ -331,10 +331,6 @@
 			isa = PBXBuildFile;
 			fileRef = 4A1EF7173F7D89752CF7BDC6 /* AppScreenshotArtwork.swift */;
 		};
-		6518F4EE2FE6569ABCAB3796 /* NyxianInstallation.swift in Sources */ = {
-			isa = PBXBuildFile;
-			fileRef = 9B8E64B86C3C88E40B2E90DD /* NyxianInstallation.swift */;
-		};
 		661BD48A22B84A7AFC920BCE /* InstalledApplication.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = 7FA161A3B699081EFBF20766 /* InstalledApplication.swift */;
@@ -342,6 +338,10 @@
 		6658B3DFA8DA9DED4F2BA813 /* WinterSnowArtwork.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = C081EC7B28212CE64C0B5420 /* WinterSnowArtwork.swift */;
+		};
+		6731018E0BA583051859E5D1 /* RegisteredInstallerTests.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 31E9DCE858BB3DA21C80B36D /* RegisteredInstallerTests.swift */;
 		};
 		682C7D3242DFD0A372D6C7DA /* RepositoryError.swift in Sources */ = {
 			isa = PBXBuildFile;
@@ -463,10 +463,6 @@
 			isa = PBXBuildFile;
 			fileRef = B87F66FFAAE05B1B1579AD1A /* RequestToolbarThemeTests.swift */;
 		};
-		923E8180ED71C55A3AACFB98 /* NyxianInstallSheet.swift in Sources */ = {
-			isa = PBXBuildFile;
-			fileRef = E0001274AA252BB975B34E58 /* NyxianInstallSheet.swift */;
-		};
 		92E9FC59B51F981F85792326 /* LibraryFeatureTests+Appearance.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = 01CAF1246706147DB3931560 /* LibraryFeatureTests+Appearance.swift */;
@@ -518,10 +514,6 @@
 		A12AD0000000000000000008 /* AppIconExporter.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = A12AD0000000000000000007 /* AppIconExporter.swift */;
-		};
-		A26E679A7C02A7273063E669 /* RepositoryTests+NyxianRuntime.swift in Sources */ = {
-			isa = PBXBuildFile;
-			fileRef = D3A504A1FCF407B583C9DFEE /* RepositoryTests+NyxianRuntime.swift */;
 		};
 		A273D1968A98C663DA9AAA5C /* DownloadPhase.swift in Sources */ = {
 			isa = PBXBuildFile;
@@ -662,6 +654,10 @@
 		C1D024000000000000000002 /* OnboardingComponents.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = C1D024000000000000000003 /* OnboardingComponents.swift */;
+		};
+		C2E14832080C151CEDC1D0B6 /* RegisteredInstaller.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 39367F688CD64CEF0134BF0B /* RegisteredInstaller.swift */;
 		};
 		C3552CB1002FF48092E5B091 /* Repository.swift in Sources */ = {
 			isa = PBXBuildFile;
@@ -867,10 +863,6 @@
 		F8413BB0EF964FFDCCB203EB /* ReleaseUpdateCard.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = 683BFDF0E1E07440D33E171E /* ReleaseUpdateCard.swift */;
-		};
-		F9C22661E5371E8D5CC61DE4 /* NyxianDownload.swift in Sources */ = {
-			isa = PBXBuildFile;
-			fileRef = D025AF6B23F41B6402E51F54 /* NyxianDownload.swift */;
 		};
 		FA295B33618DF3440596B8DF /* OAuthCallbackFragment.swift in Sources */ = {
 			isa = PBXBuildFile;
@@ -1082,6 +1074,12 @@
 			path = VersionChannel.swift;
 			sourceTree = "<group>";
 		};
+		2A5F705AAF984FFC8570985E /* README.md */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = net.daringfireball.markdown;
+			path = README.md;
+			sourceTree = "<group>";
+		};
 		2A9FF48E9282F5CA5AC9CDE6 /* LiveContainerReturnTests.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -1130,6 +1128,12 @@
 			path = WinterPalette.swift;
 			sourceTree = "<group>";
 		};
+		31E9DCE858BB3DA21C80B36D /* RegisteredInstallerTests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = RegisteredInstallerTests.swift;
+			sourceTree = "<group>";
+		};
 		33AB51766DD0130CAA1FFA5B /* OrbitTheme.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -1158,6 +1162,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = "LibraryFeatureTests+FavoritesAndReleases.swift";
+			sourceTree = "<group>";
+		};
+		39367F688CD64CEF0134BF0B /* RegisteredInstaller.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = RegisteredInstaller.swift;
 			sourceTree = "<group>";
 		};
 		3B412FE3EC1134D04AC786F4 /* DownloadAppDelegate.swift */ = {
@@ -1568,6 +1578,12 @@
 			path = WinterSnowSimulation.swift;
 			sourceTree = "<group>";
 		};
+		936B8BB698360396AEE3FDB6 /* ProviderIntegration.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = ProviderIntegration.swift;
+			sourceTree = "<group>";
+		};
 		93A7AE76697B453E6040A761 /* ReleaseFeedIndexTests.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -1627,12 +1643,6 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = ThemeAnimationPolicy.swift;
-			sourceTree = "<group>";
-		};
-		9B8E64B86C3C88E40B2E90DD /* NyxianInstallation.swift */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = NyxianInstallation.swift;
 			sourceTree = "<group>";
 		};
 		9F769DBAEC4B69CCFD7C5FA4 /* LibraryFeatureTests+DownloadCards.swift */ = {
@@ -1918,6 +1928,12 @@
 			path = CacheFiles.swift;
 			sourceTree = "<group>";
 		};
+		C8436AA582A650DD80E656AB /* RegisteredInstallerStore.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = RegisteredInstallerStore.swift;
+			sourceTree = "<group>";
+		};
 		C9F195829BCC5FE19A61F25D /* RequestLoginChallenge.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -1948,12 +1964,6 @@
 			path = LiveContainerFilePickerCompatibilityTests.swift;
 			sourceTree = "<group>";
 		};
-		D025AF6B23F41B6402E51F54 /* NyxianDownload.swift */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = NyxianDownload.swift;
-			sourceTree = "<group>";
-		};
 		D1A4A2502A06B8CF241EA68D /* SourceFileCodec.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -1964,12 +1974,6 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = IconImageCache.swift;
-			sourceTree = "<group>";
-		};
-		D3A504A1FCF407B583C9DFEE /* RepositoryTests+NyxianRuntime.swift */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = "RepositoryTests+NyxianRuntime.swift";
 			sourceTree = "<group>";
 		};
 		D428DB307C1AA5378A4F1460 /* TestViewEnvironment.swift */ = {
@@ -2020,12 +2024,6 @@
 			path = ClassicTheme.swift;
 			sourceTree = "<group>";
 		};
-		DC17A5A1CA213EC685C56A4F /* NyxianRuntime.swift */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = NyxianRuntime.swift;
-			sourceTree = "<group>";
-		};
 		DCD5DDB37107D9E8EC93C792 /* VersionCard.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -2036,12 +2034,6 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = InstalledAppsStore.swift;
-			sourceTree = "<group>";
-		};
-		E0001274AA252BB975B34E58 /* NyxianInstallSheet.swift */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = NyxianInstallSheet.swift;
 			sourceTree = "<group>";
 		};
 		E0C32886FD1995F44E32F99B /* AppAccent.swift */ = {
@@ -2360,6 +2352,7 @@
 				2A2A838A7965F3405AAC179A /* InstalledAppUpdate.swift */,
 				602B4CD62443AF71914DCF77 /* InstallerError.swift */,
 				6B5566AAC681A4E2CDC88387 /* LocalIPAInstaller.swift */,
+				39367F688CD64CEF0134BF0B /* RegisteredInstaller.swift */,
 			);
 			path = Installation;
 			sourceTree = "<group>";
@@ -2372,6 +2365,9 @@
 				F123AABB0000000000000019 /* Widgets */,
 				8F256CA5310127CB5F1B7561 /* Tests */,
 				1DFCEE3DD1BADEB7B25E1637 /* Resources */,
+				7DF60C14DBDC86DBC1F9587F /* tools */,
+				3C006CF869162E99091A3DD4 /* scripts */,
+				4D3D5CCD1C11B2F74D311DF2 /* docs */,
 				4F88ECC13074C73A0078EF06 /* Media.xcassets */,
 				4F88ECCE3079417E0078EF06 /* ryP0.icon */,
 				30D274A86BCC6381CE319BB1 /* Products */,
@@ -2405,6 +2401,13 @@
 			path = Localization;
 			sourceTree = "<group>";
 		};
+		3C006CF869162E99091A3DD4 /* scripts */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = scripts;
+			sourceTree = "<group>";
+		};
 		3D0AE318D78C45ECC17D4345 /* Installation */ = {
 			isa = PBXGroup;
 			children = (
@@ -2421,11 +2424,18 @@
 				A36E52ED442264C2FCA11391 /* LiveContainerAppScanner.swift */,
 				F1A27C35E551461821309A14 /* LiveContainerFilePickerCompatibility.swift */,
 				35E2ABF79963266BE134C8CC /* LiveContainerSession.swift */,
-				D025AF6B23F41B6402E51F54 /* NyxianDownload.swift */,
-				9B8E64B86C3C88E40B2E90DD /* NyxianInstallation.swift */,
-				DC17A5A1CA213EC685C56A4F /* NyxianRuntime.swift */,
+				C8436AA582A650DD80E656AB /* RegisteredInstallerStore.swift */,
 			);
 			path = Installation;
+			sourceTree = "<group>";
+		};
+		3FE9BE457085E57032D45EBF /* installer-protocol */ = {
+			isa = PBXGroup;
+			children = (
+				936B8BB698360396AEE3FDB6 /* ProviderIntegration.swift */,
+				2A5F705AAF984FFC8570985E /* README.md */,
+			);
+			path = "installer-protocol";
 			sourceTree = "<group>";
 		};
 		4466FEE2BA179CF66B53B991 /* Appearance */ = {
@@ -2455,10 +2465,17 @@
 			isa = PBXGroup;
 			children = (
 				E6CAA3C58298241335FAA86C /* DownloadedPackageShareSheet.swift */,
-				E0001274AA252BB975B34E58 /* NyxianInstallSheet.swift */,
 				1C6D1E00492553ED2FD42F9A /* PackageFileExportSheet.swift */,
 			);
 			path = Installation;
+			sourceTree = "<group>";
+		};
+		4D3D5CCD1C11B2F74D311DF2 /* docs */ = {
+			isa = PBXGroup;
+			children = (
+				3FE9BE457085E57032D45EBF /* installer-protocol */,
+			);
+			path = docs;
 			sourceTree = "<group>";
 		};
 		4D78D7445AF5A0167E2144B3 /* Apps */ = {
@@ -2607,6 +2624,13 @@
 				E68038941E172B0B60DB356C /* RequestAppScreen.swift */,
 			);
 			path = Requests;
+			sourceTree = "<group>";
+		};
+		7DF60C14DBDC86DBC1F9587F /* tools */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = tools;
 			sourceTree = "<group>";
 		};
 		7F0EA3B1C521B72E3424F4A0 /* Catalog */ = {
@@ -2841,7 +2865,7 @@
 				CFA50EF78421C461F3226E58 /* LiveContainerFilePickerCompatibilityTests.swift */,
 				FE558CCC8DE706420D6306DF /* LiveContainerInstallGuardTests.swift */,
 				2A9FF48E9282F5CA5AC9CDE6 /* LiveContainerReturnTests.swift */,
-				D3A504A1FCF407B583C9DFEE /* RepositoryTests+NyxianRuntime.swift */,
+				31E9DCE858BB3DA21C80B36D /* RegisteredInstallerTests.swift */,
 				1566B3F1F7200D5060AC8E46 /* TrollStoreInstallerTests.swift */,
 				121CE2EC2C007044BBB1DE26 /* ZInstallerTests.swift */,
 			);
@@ -3074,7 +3098,7 @@
 				74FDBC467C8DE232B6DBB39D /* LiveContainerFilePickerCompatibilityTests.swift in Sources */,
 				B8A33B993F8CB1C6EA1EDD7C /* LiveContainerInstallGuardTests.swift in Sources */,
 				5EE536B7E2B6781874BBBC06 /* LiveContainerReturnTests.swift in Sources */,
-				A26E679A7C02A7273063E669 /* RepositoryTests+NyxianRuntime.swift in Sources */,
+				6731018E0BA583051859E5D1 /* RegisteredInstallerTests.swift in Sources */,
 				55817397737753D0B1514D14 /* TrollStoreInstallerTests.swift in Sources */,
 				00ECDBF3D07A568DA2BFC5D5 /* ZInstallerTests.swift in Sources */,
 				C1D021000000000000000041 /* LocalizationTests.swift in Sources */,
@@ -3162,7 +3186,6 @@
 				ECC42D3CD3872E15EA7FF541 /* DownloadTabNotifications.swift in Sources */,
 				39C7406CA7F360D9D80949A6 /* DownloadsScreen.swift in Sources */,
 				F63FDFA587361950B904A65E /* DownloadedPackageShareSheet.swift in Sources */,
-				923E8180ED71C55A3AACFB98 /* NyxianInstallSheet.swift in Sources */,
 				2B468DF3300C2052C64AA1DC /* PackageFileExportSheet.swift in Sources */,
 				C1D024000000000000000002 /* OnboardingComponents.swift in Sources */,
 				A5ED088DD84C9EA1F008D3BF /* OnboardingSetupScreen.swift in Sources */,
@@ -3202,6 +3225,7 @@
 				661BD48A22B84A7AFC920BCE /* InstalledApplication.swift in Sources */,
 				B1D955840ED4EA9D6C433263 /* InstallerError.swift in Sources */,
 				A05D01AA24B0ED7F9FF777A0 /* LocalIPAInstaller.swift in Sources */,
+				C2E14832080C151CEDC1D0B6 /* RegisteredInstaller.swift in Sources */,
 				83909C01C12B38ED47B064CE /* AppRequestError.swift in Sources */,
 				C09B7758C2794B1504C2C504 /* AppRequestSubmission.swift in Sources */,
 				43EB9412B469CEEC46E61BB9 /* SavedAppRequest.swift in Sources */,
@@ -3239,9 +3263,7 @@
 				318E5C8BEB3A61BC8EC61D12 /* LiveContainerAppScanner.swift in Sources */,
 				0581279A78D133CFF0761E7D /* LiveContainerFilePickerCompatibility.swift in Sources */,
 				4F4DDBC54971BC310128968A /* LiveContainerSession.swift in Sources */,
-				F9C22661E5371E8D5CC61DE4 /* NyxianDownload.swift in Sources */,
-				6518F4EE2FE6569ABCAB3796 /* NyxianInstallation.swift in Sources */,
-				2CDEA365C702F9924EDD3ECE /* NyxianRuntime.swift in Sources */,
+				3E91D33401D111A55E626370 /* RegisteredInstallerStore.swift in Sources */,
 				A12AD0000000000000000008 /* AppIconExporter.swift in Sources */,
 				A123ABCD0000000000000002 /* AppScreenshotClient.swift in Sources */,
 				5A0D5222A6DBF9BAB4DAC245 /* BackgroundMusicLibrary.swift in Sources */,

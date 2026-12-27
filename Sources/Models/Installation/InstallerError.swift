@@ -12,11 +12,6 @@ enum InstallerError: LocalizedError {
     case liveContainerInstanceUnknown
     case zContainerBusy
     case sharedContainerScheme(String)
-    case nyxianRuntimeUnavailable
-    case nyxianRejected
-    case nyxianConnectionDenied
-    case nyxianBusy
-    case nyxianTimedOut
 
     var errorDescription: String? {
         switch self {
@@ -38,16 +33,6 @@ enum InstallerError: LocalizedError {
             return String(localized: "zContainer is busy running ryP0. Choose Download IPA, then return to zContainer and import the downloaded file manually. You can also run ryP0 outside zContainer to use its install link.")
         case .sharedContainerScheme(let name):
             return String(localized: "LiveContainer and Strata share the same install link. Choose Download IPA, then open \(name) and import the file there.")
-        case .nyxianRuntimeUnavailable:
-            return String(localized: "Open ryP0 inside Nyxian to use its installer.")
-        case .nyxianRejected:
-            return String(localized: "Nyxian did not accept this IPA. Save the downloaded file and import it from Nyxian's Applications screen, where Nyxian can sign it.")
-        case .nyxianConnectionDenied:
-            return String(localized: "Nyxian did not allow ryP0 to connect to its install service. You can save the downloaded IPA and import it in Nyxian without downloading it again.")
-        case .nyxianBusy:
-            return String(localized: "Another Nyxian installation is still running.")
-        case .nyxianTimedOut:
-            return String(localized: "Nyxian has not replied yet. The installation may still be running. Check its Applications screen before trying again.")
         }
     }
 }

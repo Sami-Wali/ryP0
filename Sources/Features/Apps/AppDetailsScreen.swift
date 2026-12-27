@@ -27,7 +27,6 @@ struct AppDetailsScreen: View {
     private var preferredFormat: AppPackageFormat { preferTIPA ? .tipa : .ipa }
     @AppStorage(InstallerAvailability.showAllPreferenceKey) private var showAllInstallers = false
     @State private var installError: String?
-    @State private var nyxianInstallation: NyxianInstallation?
     @State private var isInstalling = false
     @State private var liveHistory: GitHubReleaseHistory?
     @State private var liveCacheRevision = 0
@@ -635,9 +634,6 @@ struct AppDetailsScreen: View {
             }
             .appToolbarBackground(visualTheme)
         }
-        .sheet(item: $nyxianInstallation) { installation in
-            NyxianInstallSheet(installation: installation)
-        }
         .alert("Installation", isPresented: Binding(
             get: { installError != nil }, set: { if !$0 { installError = nil } }
         )) {
@@ -669,7 +665,7 @@ struct AppDetailsScreen: View {
 
     @ViewBuilder
     private func installOptions(for version: AppVersion, installers: [LocalIPAInstaller]) -> some View {
-        if let identity = app.installationIdentity(for: version) {
+        if app.installationIdentity(for: version) != nil {
             ForEach(installers) { installer in
                 Button {
                     Task {
@@ -683,21 +679,14 @@ struct AppDetailsScreen: View {
                 }
                 .accessibilityHint(installer == .trollStore ? TrollStoreCompatibility.handoffNotice : "")
             }
-
-            if InstallerClient.showsNyxianInstaller && (InstallerClient.nyxianAvailable || showAllInstallers) {
-                Button {
-                    nyxianInstallation = NyxianInstallation(url: version.downloadURL, name: identity.name,
-                        version: version.displayVersion, channel: version.releaseChannel, iconURL: app.iconURL)
-                } label: {
-                    Label {
-                        Text("Install in Nyxian")
-                    } icon: {
-                        if let img = MenuIcons.nyxian {
-                            Image(uiImage: img)
-                        }
+            RegisteredInstallerMenu(format: version.packageFormat) { installer in
+                Task {
+                    await install {
+                        try await RegisteredInstallerStore.shared.handoff(version, of: app, to: installer)
                     }
                 }
             }
+
         }
     }
 

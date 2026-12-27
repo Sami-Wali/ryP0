@@ -19,7 +19,6 @@ enum MenuIcons {
     static let altStore = load("altstore-symbol")
     static let sideStore = load("sidestore-symbol")
     static let zeus = load("Zeus-symbol")
-    static let nyxian = load("nyxian-symbol")
 
     static func icon(for installer: LocalIPAInstaller, style: InstallerIconStyle = .colored) -> UIImage? {
         if style == .original { return originalIcons[installer] }

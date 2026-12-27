@@ -6,13 +6,6 @@ import UIKit
 @MainActor
 enum InstallerClient {
 
-    // Retain the integration while keeping it hidden, including in Show All Installers.
-    static let showsNyxianInstaller = false
-
-    static var nyxianAvailable: Bool {
-        NSClassFromString("LDEApplicationWorkspace") != nil
-    }
-
     static func handoff(_ version: AppVersion, of app: RepositoryApp, to installer: LocalIPAInstaller,
                         openLink: ((String, LocalIPAInstaller) async throws -> Void)? = nil) async throws {
         guard app.installationApp(for: version) != nil else { throw InstallerError.invalidDownload }
@@ -207,20 +200,6 @@ enum InstallerClient {
     static func openZeus(_ ipaURL: String, open: ((URL) async -> Bool)? = nil) async throws {
         let url = try downloadURL(ipaURL)
         try await self.open(scheme: "zeus", path: "install", ipaURL: url, name: "Zeus", open: open)
-    }
-
-    // MARK: - Nyxian
-
-    static func prepareIPAForNyxian(
-        _ ipaURL: String, name: String, version: String = "", channel: String? = nil, iconURL: String? = nil,
-        progress: @escaping @Sendable (Int64, Int64) -> Void = { _, _ in }
-    ) async throws -> URL {
-        guard nyxianAvailable else {
-            throw InstallerError.nyxianRuntimeUnavailable
-        }
-
-        return try await DownloadStore.shared.download(url: ipaURL, name: name, version: version,
-                                                        channel: channel, iconURL: iconURL, progress: progress)
     }
 
     // MARK: - Download URL

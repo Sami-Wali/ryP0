@@ -93,6 +93,7 @@ struct SettingsScreen: View {
                 appearanceSection
                 repositorySection
                 installationSection
+                RegisteredInstallerSettings()
                 updatesSection
                 InstallerCompatibilitySection(tint: controlColor)
                 storageSection

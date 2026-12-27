@@ -92,7 +92,7 @@ final class InstallerAvailability: ObservableObject {
         // Keep the shortcut action available in every guest, even when that
         // container cannot query LiveContainer's registered URL handlers.
         if installer == .liveContainer,
-           session.isHosted || kaguraRuntimeAvailable() || InstallerClient.nyxianAvailable { return true }
+           session.isHosted || kaguraRuntimeAvailable() { return true }
         // Magnifier shares TrollStore's scheme, so compatibility is the only reliable visibility hint.
         if installer == .trollStore { return compatibility.isSupported }
         return contains(installer) || linkedInstallers.contains(installer) || installer == configuredInstaller

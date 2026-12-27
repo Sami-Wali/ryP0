@@ -17,3 +17,7 @@ version 3 only (SPDX: GPL-3.0-only). See [LICENSE](LICENSE).
 
 Third-party artwork, trademarks, and other assets remain subject to their
 respective rights and licenses.
+
+## Installer integration
+
+See [Installer Protocol v1](docs/installer-protocol/README.md) for third-party integration.

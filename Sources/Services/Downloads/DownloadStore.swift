@@ -205,11 +205,9 @@ final class DownloadStore: ObservableObject {
     /// Wait for cancellation so a finishing transfer cannot recreate the file.
     func delete(_ id: UUID) async throws {
         guard records.contains(where: { $0.id == id }) else { return }
-        guard !NyxianRuntime.isBusy else { throw InstallerError.nyxianBusy }
         let operation = operations[id]
         cancel(id)
         await operation?.value
-        guard !NyxianRuntime.isBusy else { throw InstallerError.nyxianBusy }
         try removePackageFiles(id)
         records.removeAll { $0.id == id }
         unseenIds.remove(id)

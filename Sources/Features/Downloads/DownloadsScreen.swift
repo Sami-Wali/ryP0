@@ -260,7 +260,7 @@ struct DownloadsScreen: View {
     }
 
     private var savedFileActionIsBusy: Bool {
-        deletingID != nil || fileShare != nil || export != nil || NyxianRuntime.isBusy
+        deletingID != nil || fileShare != nil || export != nil
     }
 
     private func savedActionLabel(_ title: LocalizedStringKey, systemImage: String,

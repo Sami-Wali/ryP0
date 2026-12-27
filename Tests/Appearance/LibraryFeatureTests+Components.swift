@@ -18,7 +18,7 @@ extension LibraryFeatureTests {
     }
 
     @MainActor func testSharedInstallerMenuIconsRetainTheCustomTemplateSymbols() throws {
-        for icon in [MenuIcons.trollStore, MenuIcons.liveContainer, MenuIcons.zContainer, MenuIcons.altStore, MenuIcons.sideStore, MenuIcons.zeus, MenuIcons.nyxian] {
+        for icon in [MenuIcons.trollStore, MenuIcons.liveContainer, MenuIcons.zContainer, MenuIcons.altStore, MenuIcons.sideStore, MenuIcons.zeus] {
             let image = try XCTUnwrap(icon, "The user's installer asset must be included in the app")
             XCTAssertEqual(image.size, CGSize(width: 22, height: 22))
             XCTAssertEqual(image.renderingMode, .alwaysTemplate)

@@ -23,7 +23,6 @@ struct InstalledAppUpdateRow: View {
     @State private var iconThemeURL: String?
     @State private var isInstalling = false
     @State private var installError: String?
-    @State private var nyxianInstallation: NyxianInstallation?
 
     private var candidate: InstalledUpdateCandidate? { entry.selectedCandidate ?? entry.candidates.first }
     private var cardTheme: AppCardTheme? {
@@ -83,7 +82,6 @@ struct InstalledAppUpdateRow: View {
                 InstalledAppNotesSheet(candidate: candidate)
             }
         }
-        .sheet(item: $nyxianInstallation) { NyxianInstallSheet(installation: $0) }
         .alert("Could Not Install", isPresented: Binding(
             get: { installError != nil }, set: { if !$0 { installError = nil } }
         )) {
@@ -390,6 +388,18 @@ struct InstalledAppUpdateRow: View {
                 InstallerActionLabel(installer: installer)
             }
         }
+        RegisteredInstallerMenu(format: selected.version.packageFormat) { installer in
+            Task {
+                guard !isInstalling else { return }
+                isInstalling = true
+                defer { isInstalling = false }
+                do {
+                    guard selected.app.installationIdentity(for: selected.version)?.bundleIdentifier == entry.installed.bundleIdentifier
+                    else { throw InstallerError.invalidDownload }
+                    try await RegisteredInstallerStore.shared.handoff(selected.version, of: selected.app, to: installer)
+                } catch { installError = error.localizedDescription }
+            }
+        }
         let history = VersionChannelGrouping(versions: selected.app.versions.filter {
             $0.id != selected.version.id && CatalogClient.secureURL($0.downloadURL) != nil
                 && selected.app.installationIdentity(for: $0)?.bundleIdentifier == entry.installed.bundleIdentifier
@@ -400,27 +410,6 @@ struct InstalledAppUpdateRow: View {
                     Button("\(version.displayVersion) · \(VersionChannel(version.releaseChannel).title)") {
                         download(selected, version: version)
                     }
-                }
-            }
-        }
-        if InstallerClient.showsNyxianInstaller && (InstallerClient.nyxianAvailable || showAllInstallers) {
-            Button {
-                guard let identity = selected.app.installationIdentity(for: selected.version),
-                      identity.bundleIdentifier == entry.installed.bundleIdentifier,
-                      CatalogClient.secureURL(selected.version.downloadURL) != nil else {
-                    installError = InstallerError.invalidDownload.localizedDescription
-                    return
-                }
-                // Keep stored download metadata independent of translated build-only labels.
-                let downloadVersion = !selected.version.version.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    ? selected.displayVersion : (selected.version.buildVersion ?? "")
-                nyxianInstallation = NyxianInstallation(url: selected.version.downloadURL, name: identity.name,
-                    version: downloadVersion, channel: selected.version.releaseChannel, iconURL: selected.app.iconURL)
-            } label: {
-                Label {
-                    Text("Install in Nyxian")
-                } icon: {
-                    if let image = MenuIcons.nyxian { Image(uiImage: image) }
                 }
             }
         }

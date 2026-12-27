@@ -34,7 +34,6 @@ struct CatalogAppCard: View {
     @AppStorage(InstallerAvailability.showAllPreferenceKey) private var showAllInstallers = false
 
     @State private var installError: String?
-    @State private var nyxianInstallation: NyxianInstallation?
     @State private var isResolving = false
     @State private var isSavingIcon = false
     @State private var iconMessage: String?
@@ -428,9 +427,6 @@ struct CatalogAppCard: View {
 
         }
 
-        .sheet(item: $nyxianInstallation) { installation in
-            NyxianInstallSheet(installation: installation)
-        }
         .alert(
             "Installation",
             isPresented: Binding(
@@ -632,16 +628,8 @@ struct CatalogAppCard: View {
             }
             .accessibilityHint(installer == .trollStore ? TrollStoreCompatibility.handoffNotice : "")
         }
-        if InstallerClient.showsNyxianInstaller && (InstallerClient.nyxianAvailable || showAllInstallers) {
-            Button {
-                Task { await installWith(nil, version: version) }
-            } label: {
-                Label {
-                    Text("Install in Nyxian")
-                } icon: {
-                    if let image = MenuIcons.nyxian { Image(uiImage: image) }
-                }
-            }
+        RegisteredInstallerMenu(format: version?.packageFormat) { installer in
+            Task { await installRegistered(installer, version: version) }
         }
     }
 
@@ -749,8 +737,20 @@ struct CatalogAppCard: View {
         } catch { installError = error.localizedDescription }
     }
 
+    private func installRegistered(_ installer: RegisteredInstaller, version selectedVersion: AppVersion?) async {
+        guard !isResolving else { return }
+        isResolving = true
+        defer { isResolving = false }
+        do {
+            let version: AppVersion
+            if let selectedVersion { version = selectedVersion }
+            else { version = try await resolvedVersion() }
+            try await RegisteredInstallerStore.shared.handoff(version, of: app, to: installer)
+        } catch { installError = error.localizedDescription }
+    }
+
     private func installWith(
-        _ installer: LocalIPAInstaller?,
+        _ installer: LocalIPAInstaller,
         version selectedVersion: AppVersion? = nil
     ) async {
 
@@ -769,18 +769,13 @@ struct CatalogAppCard: View {
             let version: AppVersion
             if let selectedVersion { version = selectedVersion }
             else { version = try await resolvedVersion() }
-            guard let identity = app.installationIdentity(for: version),
+            guard app.installationIdentity(for: version) != nil,
                   CatalogClient.secureURL(version.downloadURL) != nil else {
                 throw InstallerError.invalidDownload
             }
 
-            if let installer {
-                try await InstallerClient.handoff(version, of: app, to: installer)
-                if installer == .trollStore { installError = TrollStoreCompatibility.handoffNotice }
-            } else {
-                nyxianInstallation = NyxianInstallation(url: version.downloadURL, name: identity.name,
-                    version: version.displayVersion, channel: version.releaseChannel, iconURL: app.iconURL)
-            }
+            try await InstallerClient.handoff(version, of: app, to: installer)
+            if installer == .trollStore { installError = TrollStoreCompatibility.handoffNotice }
 
         } catch {
 
