@@ -56,7 +56,7 @@ available iOS simulator. The Foundation-only smoke test is also runnable on macO
 ```sh
 xcrun --sdk macosx swiftc -sdk "$(xcrun --sdk macosx --show-sdk-path)" \
   -target "$(uname -m)-apple-macosx14.0" \
-  Sources/Models/Installation/RegisteredInstaller.swift \
+  ryP0/App/Models/Installation/RegisteredInstaller.swift \
   docs/installer-protocol/StateSmokeTest.swift -o /tmp/ryp0-installer-state-test
 /tmp/ryp0-installer-state-test
 ```

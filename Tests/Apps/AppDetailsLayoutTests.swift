@@ -231,6 +231,7 @@ final class AppDetailsLayoutTests: XCTestCase {
         let configurations: [(String, CGFloat, DynamicTypeSize, AppAppearance)] = [
             ("dark-normal", 393, .large, .dark),
             ("dark-accessible", 320, .accessibility3, .dark),
+            ("classic-normal", 375, .large, .ios3),
             ("PS3-normal", 393, .large, .ps3)
         ]
         for (name, width, textSize, appearance) in configurations {
@@ -292,6 +293,23 @@ final class AppDetailsLayoutTests: XCTestCase {
             let outer = try XCTUnwrap(owners.first)
             XCTAssertEqual(outer.bounds.width, width, accuracy: 1, "The narrow fixture must exercise its requested viewport.")
             let refresh = try XCTUnwrap(outer.refreshControl)
+            // Resize the same live hierarchy. Recreating the screen would hide
+            // a stale landscape measurement after returning to portrait.
+            for size in [CGSize(width: 852, height: width), CGSize(width: width, height: 852)] {
+                window.frame = CGRect(origin: .zero, size: size)
+                host.view.frame = window.bounds
+                window.layoutIfNeeded()
+                try await Task.sleep(for: .milliseconds(180))
+                host.view.layoutIfNeeded()
+                XCTAssertEqual(outer.bounds.width, size.width, accuracy: 1)
+                assertDetailWidth(outer, refresh: refresh, host: host.view, name: "\(name)-resized-\(size.width)")
+            }
+            let install = try detailElement("details.installMenu", labelPrefix: "Install Preview Application", in: host.view)
+            let frame = window.convert(install.accessibilityFrame, from: nil)
+            XCTAssertFalse(frame.isEmpty)
+            XCTAssertGreaterThanOrEqual(frame.minX, window.bounds.minX)
+            XCTAssertLessThanOrEqual(frame.maxX, window.bounds.maxX,
+                                     "Returning to portrait must keep the complete Install control on screen.")
             let horizontal = detailViews(in: outer).compactMap { $0 as? UIScrollView }.filter {
                 $0 !== outer && $0.contentSize.width > $0.bounds.width + 1
                     && $0.contentSize.height <= $0.bounds.height + 1
