@@ -7,7 +7,6 @@ struct RootTabScreen: View {
 
     // MARK: - Dependencies and State
 
-    @ObservedObject private var registeredInstallers = RegisteredInstallerStore.shared
     @StateObject private var themeMotionClock = ThemeMotionClock()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.locale) private var locale
@@ -219,17 +218,8 @@ struct RootTabScreen: View {
         }
         .onOpenURL { url in
             let scheme = "ryp0"
-            if registeredInstallers.receive(url, scheme: scheme) { return }
+            if InstallerRegistrationRouter.shared.receive(url) { return }
             if url.scheme == scheme && url.host == "downloads" { selectedTab = .downloads }
-        }
-        .alert("Connect installer?", isPresented: Binding(
-            get: { registeredInstallers.pending != nil },
-            set: { if !$0 { registeredInstallers.dismiss() } }
-        ), presenting: registeredInstallers.pending) { installer in
-            Button("Connect") { registeredInstallers.approve(installer) }
-            Button("Cancel", role: .cancel) { registeredInstallers.dismiss() }
-        } message: { installer in
-            Text("\(installer.name) (\(installer.id)) wants to receive package links. Only connect providers you trust. Identity and installation status are not verified.")
         }
         .task(id: catalog.sources.map(\.url)) {
             InstallerAvailability.shared.refresh()
@@ -242,7 +232,7 @@ struct RootTabScreen: View {
         .onChange(of: configuredContainer) { _, _ in InstallerAvailability.shared.refresh() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
-                registeredInstallers.discoverHost(scheme: "ryp0")
+                InstallerRegistrationRouter.shared.becameActive()
                 downloads.applicationDidBecomeActive()
                 InstallerAvailability.shared.refresh()
                 catalog.refreshIfNeeded()

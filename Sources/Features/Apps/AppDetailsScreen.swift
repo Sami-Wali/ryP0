@@ -22,6 +22,7 @@ struct AppDetailsScreen: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var catalog: CatalogStore
     @ObservedObject private var favorites = FavoritesStore.shared
+    @ObservedObject private var registeredInstallers: RegisteredInstallerStore
     @ObservedObject private var installerAvailability: InstallerAvailability
     @AppStorage(AppPackageFormat.preferenceKey) private var preferTIPA = false
     private var preferredFormat: AppPackageFormat { preferTIPA ? .tipa : .ipa }
@@ -46,8 +47,9 @@ struct AppDetailsScreen: View {
 
     init(app: RepositoryApp, source: RepositorySource? = nil, screenshotClient: AppScreenshotClient = .shared,
          descriptionClient: AppDescriptionClient? = .shared, preferredInstaller: LocalIPAInstaller? = nil,
-         installerAvailability: InstallerAvailability? = nil) {
+         installerAvailability: InstallerAvailability? = nil, registeredInstallerStore: RegisteredInstallerStore? = nil) {
         _installerAvailability = ObservedObject(wrappedValue: installerAvailability ?? .shared)
+        _registeredInstallers = ObservedObject(wrappedValue: registeredInstallerStore ?? .shared)
         self.preferredInstaller = preferredInstaller
         initialApp = app
         entrySource = source
@@ -679,12 +681,17 @@ struct AppDetailsScreen: View {
                 }
                 .accessibilityHint(installer == .trollStore ? TrollStoreCompatibility.handoffNotice : "")
             }
-            RegisteredInstallerMenu(format: version.packageFormat) { installer in
-                Task {
-                    await install {
-                        try await RegisteredInstallerStore.shared.handoff(version, of: app, to: installer)
+            ForEach(registeredInstallers.compatible(format: version.packageFormat)) { installer in
+                Button {
+                    Task {
+                        await install {
+                            try await registeredInstallers.handoff(version, of: app, to: installer)
+                        }
                     }
+                } label: {
+                    Label("Install in \(installer.name)", systemImage: "shippingbox")
                 }
+                .accessibilityIdentifier("installer.dynamic.\(installer.id)")
             }
 
         }

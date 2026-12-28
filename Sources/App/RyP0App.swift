@@ -29,6 +29,9 @@ struct RyP0App: App {
                 .environmentObject(catalog)
                 .appLanguage(language)
                 .id(languageRaw)
+                .onOpenURL { url in
+                    _ = InstallerRegistrationRouter.shared.receive(url)
+                }
                 .task {
                     language.apply()
                     await catalog.bootstrap()
@@ -37,6 +40,9 @@ struct RyP0App: App {
                     AppLanguage.current(from: newValue).apply()
                 }
                 .onChange(of: scenePhase, initial: true) { _, phase in
+                    if phase == .active {
+                        InstallerRegistrationRouter.shared.becameActive()
+                    }
                     if NSClassFromString("XCTestCase") == nil {
                         music.setAppActive(phase == .active)
                     }

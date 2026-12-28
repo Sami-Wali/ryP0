@@ -28,6 +28,7 @@ struct CatalogAppCard: View {
     @Environment(\.openURL) private var openURL
     @EnvironmentObject private var catalog: CatalogStore
     @ObservedObject private var favorites = FavoritesStore.shared
+    @ObservedObject private var registeredInstallers: RegisteredInstallerStore
     @ObservedObject private var installerAvailability: InstallerAvailability
     @AppStorage(AppPackageFormat.preferenceKey) private var preferTIPA = false
     private var preferredFormat: AppPackageFormat { preferTIPA ? .tipa : .ipa }
@@ -45,8 +46,9 @@ struct CatalogAppCard: View {
     init(app: RepositoryApp, index: Int, source: RepositorySource? = nil,
          showsSource: Bool = false, preferredInstaller: LocalIPAInstaller? = nil,
          onOpen: @escaping () -> Void, iconCache: IconImageCache = .shared,
-         installerAvailability: InstallerAvailability? = nil) {
+         installerAvailability: InstallerAvailability? = nil, registeredInstallerStore: RegisteredInstallerStore? = nil) {
         _installerAvailability = ObservedObject(wrappedValue: installerAvailability ?? .shared)
+        _registeredInstallers = ObservedObject(wrappedValue: registeredInstallerStore ?? .shared)
         self.preferredInstaller = preferredInstaller
         self.app = app
         self.index = index
@@ -394,8 +396,9 @@ struct CatalogAppCard: View {
                                         version.downloadURL
                                     ) != nil {
 
-                                    Button(version.displayVersion) {
-                                        startDownload(version)
+                                    Menu(version.displayVersion) {
+                                        Button(version.packageDownloadTitle) { startDownload(version) }
+                                        registeredInstallerOptions(version: version)
                                     }
                                 }
                             }
@@ -467,6 +470,11 @@ struct CatalogAppCard: View {
             Button(app.browserDownloadURL != nil ? String(localized: "Copy Download Page Link") : String(localized: "Copy Latest IPA Link"), systemImage: "doc.on.doc") {
                 Task { await copyLatestLink() }
             }
+        }
+        if !app.isSourceOnlyPort, app.browserDownloadURL == nil, !app.hasMultipleProjectMembers,
+           let version = app.preferredInstallVersion(format: preferredFormat),
+           CatalogClient.secureURL(version.downloadURL) != nil {
+            registeredInstallerOptions(version: version)
         }
         if let project = GitHubReleaseClient.projectURL(for: app) {
             Link(destination: project) {
@@ -628,8 +636,18 @@ struct CatalogAppCard: View {
             }
             .accessibilityHint(installer == .trollStore ? TrollStoreCompatibility.handoffNotice : "")
         }
-        RegisteredInstallerMenu(format: version?.packageFormat) { installer in
-            Task { await installRegistered(installer, version: version) }
+        registeredInstallerOptions(version: version)
+    }
+
+    @ViewBuilder private func registeredInstallerOptions(version: AppVersion?) -> some View {
+        let format = version?.packageFormat ?? app.preferredInstallVersion(format: preferredFormat)?.packageFormat
+        ForEach(registeredInstallers.compatible(format: format)) { installer in
+            Button {
+                Task { await installRegistered(installer, version: version) }
+            } label: {
+                Label("Install in \(installer.name)", systemImage: "shippingbox")
+            }
+            .accessibilityIdentifier("installer.dynamic.\(installer.id)")
         }
     }
 
@@ -745,7 +763,7 @@ struct CatalogAppCard: View {
             let version: AppVersion
             if let selectedVersion { version = selectedVersion }
             else { version = try await resolvedVersion() }
-            try await RegisteredInstallerStore.shared.handoff(version, of: app, to: installer)
+            try await registeredInstallers.handoff(version, of: app, to: installer)
         } catch { installError = error.localizedDescription }
     }
 

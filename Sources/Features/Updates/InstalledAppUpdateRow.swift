@@ -12,6 +12,7 @@ struct InstalledAppUpdateRow: View {
     // immutable location and action methods, so it needs no second subscription.
     let store: InstalledAppsStore
     var onOpenApp: ((InstalledUpdateCandidate) -> Void)? = nil
+    @ObservedObject private var registeredInstallers = RegisteredInstallerStore.shared
     @ObservedObject private var installerAvailability = InstallerAvailability.shared
     @AppStorage(InstallerAvailability.showAllPreferenceKey) private var showAllInstallers = false
     @Environment(\.appVisualTheme) private var visualTheme
@@ -388,18 +389,7 @@ struct InstalledAppUpdateRow: View {
                 InstallerActionLabel(installer: installer)
             }
         }
-        RegisteredInstallerMenu(format: selected.version.packageFormat) { installer in
-            Task {
-                guard !isInstalling else { return }
-                isInstalling = true
-                defer { isInstalling = false }
-                do {
-                    guard selected.app.installationIdentity(for: selected.version)?.bundleIdentifier == entry.installed.bundleIdentifier
-                    else { throw InstallerError.invalidDownload }
-                    try await RegisteredInstallerStore.shared.handoff(selected.version, of: selected.app, to: installer)
-                } catch { installError = error.localizedDescription }
-            }
-        }
+        registeredInstallerOptions(selected, version: selected.version)
         let history = VersionChannelGrouping(versions: selected.app.versions.filter {
             $0.id != selected.version.id && CatalogClient.secureURL($0.downloadURL) != nil
                 && selected.app.installationIdentity(for: $0)?.bundleIdentifier == entry.installed.bundleIdentifier
@@ -407,11 +397,32 @@ struct InstalledAppUpdateRow: View {
         if !history.isEmpty {
             Menu("Other Versions", systemImage: "clock.arrow.circlepath") {
                 ForEach(history) { version in
-                    Button("\(version.displayVersion) · \(VersionChannel(version.releaseChannel).title)") {
-                        download(selected, version: version)
+                    Menu("\(version.displayVersion) · \(VersionChannel(version.releaseChannel).title)") {
+                        Button(version.packageDownloadTitle) { download(selected, version: version) }
+                        registeredInstallerOptions(selected, version: version)
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder private func registeredInstallerOptions(_ selected: InstalledUpdateCandidate, version: AppVersion) -> some View {
+        ForEach(registeredInstallers.compatible(format: version.packageFormat)) { installer in
+            Button {
+                Task {
+                    guard !isInstalling else { return }
+                    isInstalling = true
+                    defer { isInstalling = false }
+                    do {
+                        guard selected.app.installationIdentity(for: version)?.bundleIdentifier == entry.installed.bundleIdentifier
+                        else { throw InstallerError.invalidDownload }
+                        try await registeredInstallers.handoff(version, of: selected.app, to: installer)
+                    } catch { installError = error.localizedDescription }
+                }
+            } label: {
+                Label("Install in \(installer.name)", systemImage: "shippingbox")
+            }
+            .accessibilityIdentifier("installer.dynamic.\(installer.id)")
         }
     }
 
