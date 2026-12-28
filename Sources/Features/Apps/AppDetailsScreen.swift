@@ -89,7 +89,7 @@ struct AppDetailsScreen: View {
     private var hero: some View {
         let installers = installerAvailability.visibleInstallers(showAll: showAllInstallers, preferred: preferredInstaller)
         return VStack(alignment: .leading, spacing: 14) {
-        let layout = visualTheme == .ios3 && dynamicTypeSize.isAccessibilitySize
+        let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 18))
         layout {
@@ -534,37 +534,39 @@ struct AppDetailsScreen: View {
     private var detailSectionSpacing: CGFloat { visualTheme == .ios3 ? 20 : 28 }
 
     var body: some View {
-        ScrollView(.vertical) {
-            LazyVStack(alignment: .leading, spacing: 8) {
-                hero
-                    .padding(.bottom, detailSectionSpacing - 8)
-                if !screenshots.isEmpty {
-                    AppScreenshotSection(images: screenshots, client: screenshotClient)
+        // Measure outside the scroll view so the previous content width cannot
+        // feed back into the next layout when the window rotates or resizes.
+        GeometryReader { viewport in
+            let margin: CGFloat = visualTheme == .ios3 ? 16 : 20
+            let columnWidth = min(720, max(0, viewport.size.width - 2 * margin))
+            ScrollView(.vertical) {
+                LazyVStack(alignment: .leading, spacing: 8) {
+                    hero
                         .padding(.bottom, detailSectionSpacing - 8)
+                    if !screenshots.isEmpty {
+                        AppScreenshotSection(images: screenshots, client: screenshotClient)
+                            .padding(.bottom, detailSectionSpacing - 8)
+                    }
+                    // About and release controls form one group. Keep their gap
+                    // balanced with the filters-to-heading gap, not a section break.
+                    if let description = aboutText {
+                        aboutSection(description).padding(.bottom, 8)
+                    }
+                    if app.isSourceOnlyPort { sourceProjectSection }
+                    else { versionsSection }
+                    informationSection
+                        .padding(.top, detailSectionSpacing - 8)
+                    if !app.isSourceOnlyPort, let permissions = app.appPermissions {
+                        permissionsSection(permissions).padding(.top, detailSectionSpacing - 8)
+                    }
                 }
-                // About and release controls form one group. Keep their gap
-                // balanced with the filters-to-heading gap, not a section break.
-                if let description = aboutText {
-                    aboutSection(description).padding(.bottom, 8)
-                }
-                if app.isSourceOnlyPort { sourceProjectSection }
-                else { versionsSection }
-                informationSection
-                    .padding(.top, detailSectionSpacing - 8)
-                if !app.isSourceOnlyPort, let permissions = app.appPermissions {
-                    permissionsSection(permissions).padding(.top, detailSectionSpacing - 8)
-                }
+                .frame(width: columnWidth)
+                .frame(width: viewport.size.width)
+                .padding(.top, visualTheme == .ios3 ? 16 : 24)
+                .padding(.bottom, 40)
             }
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, visualTheme == .ios3 ? 16 : 20)
-            // Bind the padded page to the vertical viewport, not the ideal
-            // width of a newly selected version card or the horizontal tabs.
-            .containerRelativeFrame(.horizontal)
-            .padding(.top, visualTheme == .ios3 ? 16 : 24)
-            .padding(.bottom, 40)
+            .accessibilityIdentifier("details.scroll")
         }
-        .accessibilityIdentifier("details.scroll")
         .background {
             if !visualTheme.usesCustomCanvas {
                 AppCanvasBackground().ignoresSafeArea()

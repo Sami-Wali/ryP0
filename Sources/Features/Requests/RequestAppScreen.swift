@@ -189,15 +189,18 @@ struct RequestAppScreen: View {
                     .accessibilityAction(named: "Hide Keyboard") { focusedField = nil }
                 }
             }
-            .task(id: catalog.activeSourceID) { await refreshCategories() }
-            .task { await requester.refresh() }
-            .onChange(of: catalog.repository?.orderedCategories) { _, _ in
-                Task { await refreshCategories() }
+            .task(id: isTabActive ? catalog.activeSourceID : nil) {
+                if isTabActive { await refreshCategories() }
+            }
+            .task(id: isTabActive) {
+                if isTabActive { await requester.refresh() }
+            }
+            .onChange(of: catalog.browseIndex?.orderedCategories) { _, _ in
+                if isTabActive && catalog.activeSource.isManagedCatalog { Task { await refreshCategories() } }
             }
             .onDisappear { cancelExtraction(); requester.cancelSignIn() }
             .onChange(of: isTabActive) { _, active in
                 if !active { focusedField = nil; cancelExtraction(); requester.cancelSignIn() }
-                else { Task { await requester.refresh() } }
             }
             .alert("App Request", isPresented: Binding(
                 get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } }
@@ -334,7 +337,8 @@ struct RequestAppScreen: View {
     }
 
     private var sourceAppsSection: some View {
-        Section {
+        let shown = sourceSelection.shown
+        return Section {
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Search apps, developers or bundle IDs", text: $sourceSelection.query)
@@ -355,14 +359,14 @@ struct RequestAppScreen: View {
                 Button("Deselect Shown") { sourceSelection.deselectShown() }
                     .buttonStyle(.borderless)
             }
-            if sourceSelection.shown.isEmpty {
+            if shown.isEmpty {
                 Text("No apps match your search.").foregroundStyle(.secondary)
             }
-            ForEach(sourceSelection.shown) { app in sourceAppRow(app) }
+            ForEach(shown) { app in sourceAppRow(app) }
         } header: {
             Text("Source Apps · \(sourceSelection.selectedIDs.count) selected")
         } footer: {
-            Text("Showing \(sourceSelection.shown.count) of \(sourceSelection.candidates.count) apps. Choose multiple apps and a category for each. Each request needs administrator approval. Search keeps your selections; unsent choices are kept if sending stops.")
+            Text("Showing \(shown.count) of \(sourceSelection.candidates.count) apps. Choose multiple apps and a category for each. Each request needs administrator approval. Search keeps your selections; unsent choices are kept if sending stops.")
         }
     }
 
@@ -434,10 +438,14 @@ struct RequestAppScreen: View {
     }
 
     private func refreshCategories() async {
-        let managed = catalog.activeSource.isManagedCatalog ? catalog.repository
-            : await CatalogClient.shared.cachedCatalog(for: .builtIn)
-        let categories = managed?.orderedCategories ?? []
-        if !categories.isEmpty { requestCategories = categories }
+        let categories: [String]
+        if catalog.activeSource.isManagedCatalog {
+            categories = catalog.browseIndex?.orderedCategories ?? []
+        } else {
+            categories = await CatalogClient.shared.cachedCatalog(for: .builtIn)?.orderedCategories ?? []
+        }
+        guard !Task.isCancelled else { return }
+        if !categories.isEmpty, categories != requestCategories { requestCategories = categories }
         if !requestCategories.contains(draft.category) { draft.category = requestCategories.first ?? "" }
         if !sourceSelection.sourceURL.isEmpty {
             sourceSelection.load(sourceSelection.candidates, sourceURL: sourceSelection.sourceURL,

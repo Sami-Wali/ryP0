@@ -18,6 +18,10 @@ struct NativeTabPagePreloader: UIViewControllerRepresentable {
             view.accessibilityElementsHidden = true
         }
         override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); schedule() }
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            cancel()
+        }
         override func didMove(toParent parent: UIViewController?) {
             super.didMove(toParent: parent)
             if parent == nil { cancel() } else { schedule() }
@@ -25,13 +29,18 @@ struct NativeTabPagePreloader: UIViewControllerRepresentable {
         func cancel() { task?.cancel(); task = nil }
 
         func schedule() {
-            guard task == nil, !finished, let tabs = tabBarController else { return }
+            guard task == nil, !finished, viewIfLoaded?.window != nil,
+                  let tabs = tabBarController else { return }
             task = Task { @MainActor [weak self, weak tabs] in
+                defer { if !Task.isCancelled { self?.task = nil } }
                 for index in [1, 4, 3, 2] {
                     do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-                    guard let self, let tabs, !Task.isCancelled else { return }
-                    while let window = tabs.view.window, Self.isInteracting(window) {
+                    guard let self, let tabs, self.viewIfLoaded?.window != nil, !Task.isCancelled else { return }
+                    while tabs.transitionCoordinator != nil || tabs.presentedViewController != nil
+                        || tabs.selectedViewController?.transitionCoordinator != nil
+                        || Self.isInteracting(tabs.selectedViewController?.viewIfLoaded) {
                         do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
+                        guard self.viewIfLoaded?.window != nil else { return }
                     }
                     let page: UIViewController
                     if #available(iOS 18.0, *), index < tabs.tabs.count {
@@ -41,33 +50,21 @@ struct NativeTabPagePreloader: UIViewControllerRepresentable {
                         guard index != tabs.selectedIndex, let pages = tabs.viewControllers, index < pages.count else { continue }
                         page = pages[index]
                     }
-                    Self.prepare(page, size: tabs.view.bounds.size)
+                    // Let UIKit size each page when it becomes visible. Forcing
+                    // recursive layouts here can pin a hidden page to landscape.
+                    if !page.isViewLoaded { page.loadViewIfNeeded() }
                 }
                 self?.finished = true
-                self?.task = nil
             }
         }
 
-        private static func isInteracting(_ view: UIView) -> Bool {
-            if let scroll = view as? UIScrollView, scroll.isDragging || scroll.isDecelerating { return true }
-            return view.subviews.contains(where: isInteracting)
-        }
-
-        private static func prepare(_ controller: UIViewController, size: CGSize, depth: Int = 0) {
-            guard depth < 8 else { return }
-            controller.loadViewIfNeeded()
-            if controller.view.bounds.size != size { controller.view.bounds.size = size }
-            controller.view.setNeedsLayout()
-            controller.view.layoutIfNeeded()
-            // Hosting views can defer their first layout until they enter a
-            // window. Ask for a real fitting pass while the tab is still idle.
-            _ = controller.view.systemLayoutSizeFitting(size,
-                withHorizontalFittingPriority: .required, verticalFittingPriority: .required)
-            if let navigation = controller as? UINavigationController, let visible = navigation.visibleViewController {
-                prepare(visible, size: size, depth: depth + 1)
-            } else {
-                for child in controller.children { prepare(child, size: size, depth: depth + 1) }
+        private static func isInteracting(_ view: UIView?) -> Bool {
+            guard let view, !view.isHidden, view.alpha > 0 else { return false }
+            if (view is UITextField || view is UITextView) && view.isFirstResponder { return true }
+            if let scroll = view as? UIScrollView, scroll.isTracking || scroll.isDragging || scroll.isDecelerating {
+                return true
             }
+            return view.subviews.contains { isInteracting($0) }
         }
     }
 }

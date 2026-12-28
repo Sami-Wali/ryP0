@@ -15,6 +15,7 @@ struct RootTabScreen: View {
     @State private var selectedTab: AppTab
     @State private var visitedTabs: Set<AppTab>
     @State private var appsScrollToTopRequest = 0
+    private let hostSession = LiveContainerSession.current
     @State private var keyboardVisible = false
     @StateObject private var winterSnowScene: WinterSnowScene
     @AppStorage("ryp0.hasCompletedOnboarding") private var hasCompletedOnboarding = false
@@ -24,7 +25,6 @@ struct RootTabScreen: View {
     @State private var launchIntroShowsSetup = false
     @AppStorage("ryp0.native.appearance") private var appearance = 0
     @AppStorage("ryp0.native.accent") private var accent = AppAccent.blue.rawValue
-    @EnvironmentObject private var catalog: CatalogStore
     @Environment(\.scenePhase) private var scenePhase
     private var selectedAppearance: AppAppearance { AppAppearance(storedValue: appearance) }
     private var selectedAccent: AppAccent {
@@ -101,11 +101,11 @@ struct RootTabScreen: View {
 
     @ViewBuilder private func customScreen(_ tab: AppTab) -> some View {
         switch tab {
-        case .apps: AppsScreen(scrollToTopRequest: appsScrollToTopRequest)
+        case .apps: AppsScreen(liveContainer: hostSession, scrollToTopRequest: appsScrollToTopRequest)
         case .updates: UpdatesScreen(containers: installedApps)
         case .addApp:
             RequestAppScreen()
-        case .downloads: DownloadsScreen(openApps: { selectedTab = .apps })
+        case .downloads: DownloadsScreen(downloads: downloads, openApps: { selectedTab = .apps })
         case .settings: SettingsScreen()
         }
     }
@@ -181,11 +181,12 @@ struct RootTabScreen: View {
         }
         .onChange(of: selectedAppearance) { _, next in
             if next != .winter { winterSnowScene.reset() }
+            if next.visualTheme == .ios3 { visitedTabs = [selectedTab] }
         }
         .onAppear {
             themeMotionClock.setRunning(themeShouldAnimate)
             guard NSClassFromString("XCTestCase") == nil, !showingLaunchIntro else { return }
-            launchIntroShowsSetup = !hasCompletedOnboarding && LiveContainerSession.current.hostInstaller != .kagura
+            launchIntroShowsSetup = !hasCompletedOnboarding && hostSession.hostInstaller != .kagura
             showingLaunchIntro = launchIntroShowsSetup || shouldShowWhatsNew
         }
         .fullScreenCover(isPresented: $showingLaunchIntro) {
@@ -221,13 +222,10 @@ struct RootTabScreen: View {
             if InstallerRegistrationRouter.shared.receive(url) { return }
             if url.scheme == scheme && url.host == "downloads" { selectedTab = .downloads }
         }
-        .task(id: catalog.sources.map(\.url)) {
-            InstallerAvailability.shared.refresh()
-            await installedApps.refresh(sources: catalog.sources, force: false)
-        }
+        .background { CatalogRefreshDriver(installedApps: installedApps) }
         .onChange(of: selectedTab) { _, tab in
             UserDefaults.standard.set(tab.rawValue, forKey: "ryp0.selectedTab")
-            visitedTabs.insert(tab)
+            if isClassic && !visitedTabs.contains(tab) { visitedTabs.insert(tab) }
         }
         .onChange(of: configuredContainer) { _, _ in InstallerAvailability.shared.refresh() }
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -235,14 +233,34 @@ struct RootTabScreen: View {
                 InstallerRegistrationRouter.shared.becameActive()
                 downloads.applicationDidBecomeActive()
                 InstallerAvailability.shared.refresh()
-                catalog.refreshIfNeeded()
-                Task {
-                    await downloads.refreshBackgroundTransfers()
-                    await installedApps.refresh(sources: catalog.sources, force: false, rescanAfterCurrent: true)
-                }
+                Task { await downloads.refreshBackgroundTransfers() }
             } else if phase == .background {
                 downloads.applicationDidEnterBackground()
             }
         }
+    }
+}
+
+/// Keep catalog changes local to this observer and the pages that use the data.
+private struct CatalogRefreshDriver: View {
+    let installedApps: InstalledAppContainersStore
+    @EnvironmentObject private var catalog: CatalogStore
+    @Environment(\.scenePhase) private var phase
+    @State private var hasBeenActive = false
+
+    var body: some View {
+        Color.clear.frame(width: 0, height: 0)
+            .task(id: catalog.sources.map(\.url)) {
+                await installedApps.refresh(sources: catalog.sources, force: false)
+            }
+            .onChange(of: phase, initial: true) { _, current in
+                guard current == .active else { return }
+                catalog.refreshIfNeeded()
+                // The sources task owns the initial scan, even if the scene starts inactive.
+                guard hasBeenActive else { hasBeenActive = true; return }
+                Task {
+                    await installedApps.refresh(sources: catalog.sources, force: false, rescanAfterCurrent: true)
+                }
+            }
     }
 }

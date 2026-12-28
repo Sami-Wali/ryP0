@@ -78,7 +78,7 @@ struct DownloadTabNotifications: View {
             .environment(\.layoutDirection, .leftToRight)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .background {
-                if !usesCustomTabBar {
+                if !usesCustomTabBar && (currentUpdateCount > 0 || badgeCount > 0 || showingDownloadBanner) {
                     TabBarDirectBadgeAttacher(
                         updatesState: updatesBadgeState,
                         downloadsState: downloadsBadgeState,
@@ -434,6 +434,7 @@ private final class TabBarDirectBadgeProbeView: UIView {
 
     private var displayLink: CADisplayLink?
     private var remainingFrames = 0
+    private var lastAnchors: TabBarItemAnchors?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -485,14 +486,14 @@ private final class TabBarDirectBadgeProbeView: UIView {
         }
 
         if localeOrDirectionChanged || !hasValidAttachments {
-            scheduleResolve(frames: localeOrDirectionChanged ? 30 : 10)
+            scheduleResolve()
         }
     }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil {
-            scheduleResolve(frames: 20)
+            scheduleResolve()
         }
     }
 
@@ -500,14 +501,14 @@ private final class TabBarDirectBadgeProbeView: UIView {
         super.layoutSubviews()
         guard bounds.size != lastBoundsSize || !hasValidAttachments else { return }
         lastBoundsSize = bounds.size
-        scheduleResolve(frames: 8)
+        scheduleResolve()
     }
 
     override func willMove(toWindow newWindow: UIWindow?) {
         super.willMove(toWindow: newWindow)
         if newWindow == nil {
-            displayLink?.invalidate()
-            displayLink = nil
+            stopResolving()
+            lastAnchors = nil
             updatesObservations.removeAll()
             downloadsObservations.removeAll()
             updatesBadgeHost?.removeFromSuperview()
@@ -517,31 +518,31 @@ private final class TabBarDirectBadgeProbeView: UIView {
         }
     }
 
-    func scheduleResolve(frames: Int = 6) {
-        resolveAndAttach()
-        if hasValidAttachments && frames <= 10 {
-            return
-        }
-        remainingFrames = max(remainingFrames, frames)
-        guard displayLink == nil, window != nil else { return }
+    // Coalesce layout, locale and badge changes. Avoid walking UIKit's
+    // hierarchy synchronously while the tab controller is transitioning.
+    func scheduleResolve() {
+        guard window != nil, displayLink == nil else { return }
+        remainingFrames = 6
         let link = CADisplayLink(target: self, selector: #selector(step))
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
         link.add(to: .main, forMode: .common)
         displayLink = link
     }
 
-    @objc private func step() {
-        resolveAndAttach()
-        remainingFrames -= 1
-        if remainingFrames <= 0 {
-            displayLink?.invalidate()
-            displayLink = nil
-        }
+    private func stopResolving() {
+        displayLink?.invalidate()
+        displayLink = nil
+        remainingFrames = 0
     }
 
-    private func resolveAndAttach() {
-        guard let window, bounds.width > 0, bounds.height > 0 else { return }
-        guard let targets = Self.findTabTargets(in: window, referenceView: self, fallbackRTL: isRTL) else { return }
+    @objc private func step() {
+        remainingFrames -= 1
+        if resolveAndAttach() || remainingFrames <= 0 { stopResolving() }
+    }
+
+    private func resolveAndAttach() -> Bool {
+        guard let window, bounds.width > 0, bounds.height > 0 else { return false }
+        guard let targets = Self.findTabTargets(in: window, referenceView: self, fallbackRTL: isRTL) else { return false }
 
         let updatesRect = targets.updatesView.convert(targets.updatesView.bounds, to: self)
         let downloadsRect = targets.downloadsView.convert(targets.downloadsView.bounds, to: self)
@@ -549,13 +550,12 @@ private final class TabBarDirectBadgeProbeView: UIView {
         updatesIsTopBar = isTopBar
         downloadsIsTopBar = isTopBar
 
-        onResolveAnchors?(
-            TabBarItemAnchors(
-                updatesRect: updatesRect,
-                downloadsRect: downloadsRect,
-                isTopBar: isTopBar
-            )
-        )
+        guard !updatesRect.isEmpty, !downloadsRect.isEmpty else { return false }
+        let anchors = TabBarItemAnchors(updatesRect: updatesRect, downloadsRect: downloadsRect, isTopBar: isTopBar)
+        if lastAnchors != anchors {
+            lastAnchors = anchors
+            onResolveAnchors?(anchors)
+        }
 
         if let updatesState {
             if updatesBadgeHost == nil {
@@ -604,6 +604,7 @@ private final class TabBarDirectBadgeProbeView: UIView {
                 )
             }
         }
+        return hasValidAttachments
     }
 
     /// Attaches the badge using frame-based positioning + KVO on the button's bounds/center,
@@ -724,7 +725,15 @@ private final class TabBarDirectBadgeProbeView: UIView {
         referenceView: UIView,
         fallbackRTL: Bool
     ) -> ResolvedTabTargets? {
-        // 1. Bottom UITabBar (preferring the most recently mounted visible UITabBar)
+        // The tab bar is normally reachable through a few view controllers.
+        // Avoid walking the catalog's cells and hosted SwiftUI views.
+        if let controller = root.window?.rootViewController,
+           let bar = visibleTabBar(in: controller),
+           let resolved = resolveFromTabBar(bar, referenceView: referenceView, fallbackRTL: fallbackRTL) {
+            return resolved
+        }
+
+        // Fall back to custom containers that do not expose the native controller.
         if let tabBar = lastView(in: root, matching: {
             guard let bar = $0 as? UITabBar else { return false }
             return !bar.isHidden && bar.alpha > 0.01 && bar.bounds.width > 0 && bar.window != nil
@@ -741,6 +750,18 @@ private final class TabBarDirectBadgeProbeView: UIView {
             return ResolvedTabTargets(updatesView: updatesView, downloadsView: downloadsView)
         }
 
+        return nil
+    }
+
+    private static func visibleTabBar(in controller: UIViewController) -> UITabBar? {
+        guard controller.viewIfLoaded?.window != nil else { return nil }
+        if let tabs = controller as? UITabBarController {
+            let bar = tabs.tabBar
+            if !bar.isHidden, bar.alpha > 0.01, bar.bounds.width > 0, bar.window != nil { return bar }
+        }
+        for child in controller.children.reversed() {
+            if let bar = visibleTabBar(in: child) { return bar }
+        }
         return nil
     }
 
@@ -852,12 +873,13 @@ private final class TabBarDirectBadgeProbeView: UIView {
     }
 
     private static func lastView(in view: UIView, matching predicate: (UIView) -> Bool) -> UIView? {
+        guard !view.isHidden, view.alpha > 0.01 else { return nil }
+        if predicate(view) { return view }
         for subview in view.subviews.reversed() {
             if let found = lastView(in: subview, matching: predicate) {
                 return found
             }
         }
-        if predicate(view) { return view }
         return nil
     }
 

@@ -46,6 +46,9 @@ final class CatalogStore: ObservableObject {
     private var loads: [String: SourceLoad] = [:]
     private var loadGeneration = 0
     private var lastRefreshAttemptAt: Date?
+    // Each listing holds the same immutable snapshot. Discard the set together
+    // on a source change so a category and the full search can coexist.
+    private var listings: [String?: CatalogListing] = [:]
 
     // MARK: - Initialization and active source
 
@@ -86,13 +89,27 @@ final class CatalogStore: ObservableObject {
         return CatalogAppEntry(app: app, source: source, index: index.indices[id.appID] ?? 0)
     }
 
-    func appEntries(in category: String? = nil, matching query: String) -> [CatalogAppEntry] {
-        visibleSources.flatMap { source -> [CatalogAppEntry] in
-            guard let index = snapshot(for: source)?.browseIndex else { return [] }
-            return index.apps(in: category, matching: query).map {
-                CatalogAppEntry(app: $0, source: source, index: index.indices[$0.id] ?? 0)
-            }
+    var visibleCatalogs: [VisibleCatalogSource] {
+        visibleSources.compactMap { source in
+            snapshot(for: source).map { VisibleCatalogSource(source: source, snapshot: $0) }
         }
+    }
+
+    func listing(in category: String?) -> CatalogListing {
+        let inputs = visibleCatalogs
+        if let cached = listings[category], cached.sources == inputs {
+            return cached
+        }
+        if let previous = listings.values.first, previous.sources != inputs { listings.removeAll() }
+        let result = CatalogListing(sources: inputs, category: category)
+        listings[category] = result
+        return result
+    }
+
+    func appEntries(in category: String? = nil, matching query: String) -> [CatalogAppEntry] {
+        let rows = listing(in: category).entries
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return term.isEmpty ? rows : rows.filter { $0.app.matches(term) }
     }
 
     // MARK: - Catalog loading and refresh
@@ -174,6 +191,7 @@ final class CatalogStore: ObservableObject {
         let valid = ids.filter { available.contains($0) && seen.insert($0).inserted }
         let selected = valid.isEmpty ? [sources[0].id] : valid
         guard selected != selectedSourceIDs else { return }
+        listings.removeAll()
         let previous = selectedSourceIDs
         for id in previous where !selected.contains(id) {
             cancelLoad(for: id)
@@ -417,6 +435,7 @@ final class CatalogStore: ObservableObject {
     private func setState(_ state: SourceState, for id: String) {
         let previous = sourceStates[id]
         let snapshotChanged = previous?.snapshot?.contentDigest != state.snapshot?.contentDigest
+        if snapshotChanged { listings.removeAll() }
         let presentationChanged = snapshotChanged || previous?.lastFetchError != state.lastFetchError ||
             (previous?.isShowingCachedCatalog ?? false) != state.isShowingCachedCatalog
         if presentationChanged && !(snapshotChanged && id == activeSourceID) {

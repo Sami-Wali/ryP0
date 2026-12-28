@@ -304,7 +304,6 @@ struct CatalogAppCard: View {
 
     var body: some View {
         let cardStatus = AppCardStatus.forApp(app)
-        let installers = installerAvailability.visibleInstallers(showAll: showAllInstallers, preferred: preferredInstaller)
 
         Button(
             action: onOpen
@@ -365,6 +364,8 @@ struct CatalogAppCard: View {
             } else {
             Menu {
                 InstalledUpdateMenuContent {
+                    let installers = installerAvailability.visibleInstallers(
+                        showAll: showAllInstallers, preferred: preferredInstaller)
                     if app.githubProjectCard == true {
                         projectInstallMenu(installers: installers)
                     } else {

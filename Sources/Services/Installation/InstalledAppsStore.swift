@@ -14,7 +14,10 @@ final class InstalledAppsStore: ObservableObject {
     let container: InstalledAppContainer
 
     @Published private(set) var entries: [InstalledAppUpdate] = [] {
-        didSet { entriesRevision &+= 1 }
+        didSet {
+            entriesRevision &+= 1
+            updateCount = entries.reduce(into: 0) { if $1.status == .updateAvailable { $0 += 1 } }
+        }
     }
     private(set) var entriesRevision: UInt = 0
     @Published private(set) var isChecking = false
@@ -38,7 +41,7 @@ final class InstalledAppsStore: ObservableObject {
     var usingHostedFolders: Bool { !isDeviceTracking && bookmark == nil && !hostedRoots.isEmpty }
     var offersContainerInstall: Bool { linkedFolderName != nil || usingHostedFolders }
     var canScan: Bool { isDeviceTracking || bookmark != nil || !hostedRoots.isEmpty }
-    var updateCount: Int { entries.filter { $0.status == .updateAvailable }.count }
+    private(set) var updateCount = 0
 
     private let client: any CatalogLoading
     private let defaults: UserDefaults

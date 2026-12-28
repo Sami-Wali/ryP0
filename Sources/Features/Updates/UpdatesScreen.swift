@@ -139,38 +139,30 @@ struct UpdatesScreen: View {
 
     // MARK: - Release Feed
 
-    private struct SourcedRelease: Identifiable {
-        let entry: ReleaseFeedEntry
-        let source: RepositorySource
-        var id: String { source.id + "|" + entry.id }
-    }
+    @State private var loadedFeed: (request: ReleaseFeedRequest, rows: [SourcedRelease])?
 
-    private var entries: [SourcedRelease] {
-        guard filter != .installed else { return [] }
-        let entries = catalog.visibleSources.flatMap { source -> [SourcedRelease] in
-            guard let index = catalog.snapshot(for: source)?.releaseFeedIndex else { return [] }
-            let ids = favoritesOnly ? Set(index.latestEntries.lazy.map(\.app.id).filter {
-                favorites.contains($0, source: source.url)
-            }) : nil
-            return index.entries(favoriteIDs: ids, query: query).map { SourcedRelease(entry: $0, source: source) }
-        }
-        guard catalog.isShowingMultipleSources else { return entries }
-        return entries.sorted {
-            if $0.entry.publishedAt != $1.entry.publishedAt { return $0.entry.publishedAt > $1.entry.publishedAt }
-            return $0.id < $1.id
-        }
+    private var feedRequest: ReleaseFeedRequest? {
+        guard filter != .installed else { return nil }
+        return ReleaseFeedRequest(catalogs: catalog.visibleCatalogs,
+                                  favorites: favoritesOnly ? favorites.keys : nil,
+                                  query: query.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     // MARK: - View
 
     var body: some View {
+        let request = feedRequest
         AppNavigationStack {
             // Keep the native scroll view, selector and animated backdrop alive.
             // Only the sections change when selecting another Updates filter.
             UpdatesListContent(store: activeStore, locationStores: locationStores, containers: containers, showsInstalled: filter == .installed, query: $query) {
                 scrollingHeader
             } feedRows: { availableHeight in
-                releaseSections(availableHeight: availableHeight)
+                if let request, let loadedFeed, request.canReuseRows(from: loadedFeed.request) {
+                    releaseSections(loadedFeed.rows, availableHeight: availableHeight)
+                } else {
+                    ProgressView().frame(maxWidth: .infinity)
+                }
             }
             .animation(UpdatesFilterTransition.animation(reduceMotion: reduceMotion), value: filter)
             .sheet(item: $notesEntry) { entry in
@@ -178,6 +170,15 @@ struct UpdatesScreen: View {
             }
             .navigationTitle("Updates")
             .navigationBarTitleDisplayMode(visualTheme == .ios3 ? .inline : .large)
+        }
+        .task(id: request) {
+            guard let request, loadedFeed?.request != request else { return }
+            do {
+                if !request.query.isEmpty { try await Task.sleep(for: .milliseconds(90)) }
+                let rows = try await request.load()
+                try Task.checkCancellation()
+                loadedFeed = (request, rows)
+            } catch { /* Superseded feed request. */ }
         }
         .task(id: UpdatesRefreshRequest(active: tabActive, container: selectedContainer)) {
             if !usesInjectedStore, tabActive {
@@ -227,8 +228,7 @@ struct UpdatesScreen: View {
     }
 
     @ViewBuilder
-    private func releaseSections(availableHeight: CGFloat) -> some View {
-        let entries = self.entries
+    private func releaseSections(_ entries: [SourcedRelease], availableHeight: CGFloat) -> some View {
         if entries.isEmpty {
             Section {
                 LibraryEmptyStateCard(minimumHeight: availableHeight) {

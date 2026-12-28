@@ -67,7 +67,18 @@ enum AppTab: String, CaseIterable, Identifiable {
         }
         return result
     }
+    // Badge target resolution may inspect many labels during a layout pass.
+    // Localize each supported tab once, including for right-to-left layouts.
+    private static let tabByTitle: [String: AppTab] = {
+        var lookup: [String: AppTab] = [:]
+        for tab in allCases {
+            for title in tab.knownLocalizedTitles where lookup[title] == nil { lookup[title] = tab }
+        }
+        return lookup
+    }()
+
     static func matching(tabTitle rawText: String) -> AppTab? {
+        if let tab = tabByTitle[rawText] { return tab }
         let directionScalars: Set<Unicode.Scalar> = [
             "\u{200E}", "\u{200F}",
             "\u{202A}", "\u{202B}", "\u{202C}", "\u{202D}", "\u{202E}",
@@ -76,7 +87,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         let cleaned = String(rawText.unicodeScalars.filter { !directionScalars.contains($0) })
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleaned.isEmpty else { return nil }
-        return allCases.first { $0.knownLocalizedTitles.contains(cleaned) }
+        return tabByTitle[cleaned]
     }
     var symbol: String {
         switch self {

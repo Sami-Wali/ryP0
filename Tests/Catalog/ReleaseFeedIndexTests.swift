@@ -182,6 +182,33 @@ final class ReleaseFeedIndexTests: XCTestCase {
         XCTAssertEqual(catalog.repository?.apps.count, 2)
     }
 
+    @MainActor func testReleaseSearchKeepsFavoritesAndMatchingBundleIDsScopedToTheirSource() async throws {
+        let secondURL = "https://example.com/second.json"
+        let loader = ReleaseIndexFixtureLoader(data: [
+            RepositorySource.builtIn.url: try catalogData(version: "one", count: 3),
+            secondURL: try catalogData(version: "two", count: 3)
+        ])
+        let catalog = CatalogStore(client: loader, defaults: try preferences())
+        _ = await catalog.addSources(from: secondURL)
+        catalog.showAllSources()
+        await catalog.refreshAndWait()
+        let all = ReleaseFeedRequest(catalogs: catalog.visibleCatalogs, favorites: nil, query: "APP 1")
+        let matches = try await all.load()
+        XCTAssertEqual(Set(matches.map(\.id)).count, 2)
+        XCTAssertEqual(matches.map(\.id), matches.map(\.id).sorted())
+        let favorites = ReleaseFeedRequest(catalogs: catalog.visibleCatalogs,
+            favorites: [FavoritesStore.key(source: secondURL, appID: "org.example.feed-1")], query: "App 1")
+        let saved = try await favorites.load()
+        XCTAssertEqual(saved.map(\.source.url), [secondURL])
+        XCTAssertEqual(saved.map(\.entry.version.version), ["two"])
+        XCTAssertFalse(favorites.canReuseRows(from: all))
+        catalog.selectSource(.builtIn)
+        let single = ReleaseFeedRequest(catalogs: catalog.visibleCatalogs, favorites: nil, query: "APP 1")
+        XCTAssertFalse(single.canReuseRows(from: all))
+        let singleRows = try await single.load()
+        XCTAssertEqual(singleRows.map(\.entry.version.version), ["one"])
+    }
+
     func testTwentyThousandVersionsColdPreparationAndTwentyHotLookupsTiming() throws {
         let apps = try largeCatalogApps()
         XCTAssertEqual(apps.count, 100)

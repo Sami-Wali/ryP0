@@ -32,10 +32,52 @@ struct CatalogAppID: Hashable {
     let appID: String
 }
 
-struct CatalogAppEntry: Identifiable {
+struct CatalogAppEntry: Identifiable, Sendable {
     let app: RepositoryApp
     let source: RepositorySource
     let index: Int
 
     var id: CatalogAppID { CatalogAppID(sourceID: source.id, sourceURL: source.url, appID: app.id) }
+}
+
+/// Comparing source metadata and digest avoids walking app histories during UI updates.
+struct VisibleCatalogSource: Equatable, Sendable {
+    let source: RepositorySource
+    let snapshot: CatalogSnapshot
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.source == rhs.source && lhs.snapshot.contentDigest == rhs.snapshot.contentDigest
+    }
+}
+
+/// One immutable row list per visible source selection and category.
+final class CatalogListing: Sendable {
+    let sources: [VisibleCatalogSource]
+    let entries: [CatalogAppEntry]
+
+    init(sources: [VisibleCatalogSource], category: String?) {
+        self.sources = sources
+        entries = sources.flatMap { input in
+            let index = input.snapshot.browseIndex
+            return index.apps(in: category, matching: "").map {
+                CatalogAppEntry(app: $0, source: input.source, index: index.indices[$0.id] ?? 0)
+            }
+        }
+    }
+
+    // Keep localized and project-member matching off the UI actor. Cancelled
+    // queries stop as soon as the current app has been checked.
+    nonisolated func search(_ query: String, installableOnly: Bool = false) async throws -> [CatalogAppEntry] {
+        try Task.checkCancellation()
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty || installableOnly else { return entries }
+        return try entries.filter { row in
+            try Task.checkCancellation()
+            guard term.isEmpty || row.app.matches(term) else { return false }
+            guard installableOnly else { return true }
+            return row.app.versions.contains { version in
+                CatalogClient.secureURL(version.downloadURL) != nil && row.app.installationIdentity(for: version) != nil
+            }
+        }
+    }
 }

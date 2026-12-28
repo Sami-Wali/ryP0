@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - Configured catalog source
 
-struct RepositorySource: Codable, Identifiable, Sendable {
+struct RepositorySource: Codable, Identifiable, Sendable, Equatable {
     static let builtIn = RepositorySource(
         id: "ryp0-default",
         name: "ryP0",

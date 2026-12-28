@@ -18,6 +18,7 @@ struct AppsScreen: View {
     @State private var selectedCategory: String?
     @State private var selectedPortSection: PortDistribution = .readyIPA
     @State private var searchText = ""
+    private var search = CatalogSearch()
     @State private var favoritesOnly = false
     @State private var showingSources = false
     @State private var showingSourceSelection = false
@@ -48,8 +49,8 @@ struct AppsScreen: View {
             .caseInsensitiveCompare("Ports") == .orderedSame
     }
 
-    private var displayedApps: [CatalogAppEntry] {
-        let entries = catalog.appEntries(in: selectedCategory, matching: searchText)
+    private func displayedApps(for request: CatalogSearch.Request) -> [CatalogAppEntry] {
+        let entries = search.rows(for: request) ?? request.listing.entries
         let isPorts = isPortsCategory
         guard isPorts || favoritesOnly else { return entries }
         return entries.filter {
@@ -103,73 +104,49 @@ struct AppsScreen: View {
                 if visualTheme == .ios3 {
                     compactToolbar
                 } else {
-                ToolbarItemGroup(
-                    placement: .topBarLeading
-                ) {
-                    Button {
-                        winterSnowScene?.refreshSnow()
-                        catalog.refresh()
-                    } label: {
-                        Image(
-                            systemName: "arrow.clockwise"
-                        )
-                        .modifier(AppToolbarLabel())
-                    }
-                    .accessibilityLabel(
-                        "Refresh catalog"
-                    )
-
                     if liveContainer.isHosted {
-                        Button {
-                            returnToLiveContainer()
-                        } label: {
-                            Label {
-                                Text(returnButtonTitle)
-                            } icon: {
-                                InstallerIcon(installer: liveContainer.hostInstaller ?? .liveContainer)
+                        ToolbarItemGroup(placement: .topBarLeading) {
+                            Button {
+                                returnToLiveContainer()
+                            } label: {
+                                Label {
+                                    Text(returnButtonTitle)
+                                } icon: {
+                                    InstallerIcon(installer: liveContainer.hostInstaller ?? .liveContainer)
+                                }
+                                .labelStyle(.iconOnly)
+                                .padding(.trailing, 6)
+                                .modifier(AppToolbarLabel())
                             }
-                            .labelStyle(.iconOnly)
-                            .padding(.trailing, 6)
-                            .modifier(AppToolbarLabel())
+                            .disabled(isReturningToContainer)
+                            .accessibilityLabel(Text(returnButtonTitle))
+                            .accessibilityHint(Text(returnButtonHint))
+                            .accessibilityIdentifier("apps.returnToLiveContainer")
                         }
-                        .disabled(isReturningToContainer)
-                        .accessibilityLabel(Text(returnButtonTitle))
-                        .accessibilityHint(Text(returnButtonHint))
-                        .accessibilityIdentifier("apps.returnToLiveContainer")
-                    }
-                }
-                .appToolbarBackground(visualTheme)
-
-                ToolbarItemGroup(
-                    placement: .topBarTrailing
-                ) {
-
-                    Button {
-                        toggleFavorites()
-                    } label: {
-                        Image(systemName: favoritesOnly ? "heart.fill" : "heart")
-                            .modifier(AppToolbarLabel())
+                        .appToolbarBackground(visualTheme)
                     }
 
-                    .accessibilityLabel(favoritesOnly ? "Show all apps" : "Show favorites only")
-                    .accessibilityValue(favoritesOnly ? "Favorites only" : "All apps")
-                    .accessibilityAddTraits(favoritesOnly ? .isSelected : [])
-                    .accessibilityIdentifier("apps.favoritesFilter")
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        Button {
+                            toggleFavorites()
+                        } label: {
+                            Image(systemName: favoritesOnly ? "heart.fill" : "heart")
+                                .modifier(AppToolbarLabel())
+                        }
+                        .accessibilityLabel(favoritesOnly ? "Show all apps" : "Show favorites only")
+                        .accessibilityValue(favoritesOnly ? "Favorites only" : "All apps")
+                        .accessibilityAddTraits(favoritesOnly ? .isSelected : [])
+                        .accessibilityIdentifier("apps.favoritesFilter")
 
-                    Menu {
-                        sourceMenuItems
-                    } label: {
-                        Image(
-                            systemName:
-                                "server.rack"
-                        )
-                        .modifier(AppToolbarLabel())
+                        Menu {
+                            sourceMenuItems
+                        } label: {
+                            Image(systemName: "server.rack")
+                                .modifier(AppToolbarLabel())
+                        }
+                        .accessibilityLabel("Choose Sources")
                     }
-                    .accessibilityLabel(
-                        "Choose Sources"
-                    )
-                }
-                .appToolbarBackground(visualTheme)
+                    .appToolbarBackground(visualTheme)
                 }
             }
 
@@ -238,36 +215,29 @@ struct AppsScreen: View {
     @ToolbarContentBuilder
     private var compactToolbar: some ToolbarContent {
 
-        ToolbarItem(placement: .topBarLeading) {
-            // Native item-group gaps can hide the title on narrow hosted screens.
-            HStack(spacing: 6) {
-                Button { catalog.refresh() } label: {
-                    compactToolbarIcon("arrow.clockwise")
-                }
-                .accessibilityLabel("Refresh catalog")
-                if liveContainer.isHosted {
-                    Button { returnToLiveContainer() } label: {
-                        ZStack {
-                            InstallerIcon(installer: liveContainer.hostInstaller ?? .liveContainer)
-                        }
-                        .foregroundStyle(.white)
-                        .frame(width: 32, height: 32)
-                        .background {
-                            ClassicButtonSurface()
-                        }
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                        .opacity(isReturningToContainer ? 0.45 : 1)
+        if liveContainer.isHosted {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { returnToLiveContainer() } label: {
+                    ZStack {
+                        InstallerIcon(installer: liveContainer.hostInstaller ?? .liveContainer)
                     }
-                    .disabled(isReturningToContainer)
-                    .accessibilityLabel(Text(returnButtonTitle))
-                    .accessibilityHint(Text(returnButtonHint))
-                    .accessibilityIdentifier("apps.returnToLiveContainer")
+                    .foregroundStyle(.white)
+                    .frame(width: 32, height: 32)
+                    .background {
+                        ClassicButtonSurface()
+                    }
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    .opacity(isReturningToContainer ? 0.45 : 1)
                 }
+                .disabled(isReturningToContainer)
+                .accessibilityLabel(Text(returnButtonTitle))
+                .accessibilityHint(Text(returnButtonHint))
+                .accessibilityIdentifier("apps.returnToLiveContainer")
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
+            .appToolbarBackground(visualTheme)
         }
-        .appToolbarBackground(visualTheme)
         ToolbarItem(placement: .topBarTrailing) {
             HStack(spacing: 6) {
                 Button { toggleFavorites() } label: {
@@ -355,7 +325,8 @@ struct AppsScreen: View {
 
     @ViewBuilder
     private var catalogContent: some View {
-        let visibleApps = displayedApps
+        let request = CatalogSearch.Request(listing: catalog.listing(in: selectedCategory), query: searchText)
+        let visibleApps = displayedApps(for: request)
         // One native list owns both large-title scrolling and pull to refresh.
         List {
             catalogHeader(count: visibleApps.count)
@@ -376,6 +347,7 @@ struct AppsScreen: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .refreshable { await refreshCatalog() }
+        .task(id: request) { await search.update(request) }
         .onAppear { refreshSettlement.resumeScrollToTop() }
     }
 

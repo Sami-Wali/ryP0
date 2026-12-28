@@ -103,3 +103,46 @@ struct ReleaseFeedIndex: Sendable {
         }
     }
 }
+
+// MARK: - Combined release feed
+
+struct SourcedRelease: Identifiable, Sendable {
+    let entry: ReleaseFeedEntry
+    let source: RepositorySource
+    var id: String { source.id + "|" + entry.id }
+}
+
+struct ReleaseFeedRequest: Equatable, Sendable {
+    let catalogs: [VisibleCatalogSource]
+    let favorites: Set<String>?
+    let query: String
+
+    func canReuseRows(from previous: Self) -> Bool {
+        catalogs == previous.catalogs && favorites == previous.favorites
+    }
+
+    nonisolated func load() async throws -> [SourcedRelease] {
+        var rows: [SourcedRelease] = []
+        for input in catalogs {
+            try Task.checkCancellation()
+            let index = input.snapshot.releaseFeedIndex
+            let ids = favorites.map { keys in
+                Set(index.latestEntries.lazy.map(\.app.id).filter {
+                    keys.contains(FavoritesStore.key(source: input.source.url, appID: $0))
+                })
+            }
+            rows += index.entries(favoriteIDs: ids, query: query).map {
+                SourcedRelease(entry: $0, source: input.source)
+            }
+        }
+        if catalogs.count > 1 {
+            try Task.checkCancellation()
+            rows.sort {
+                if $0.entry.publishedAt != $1.entry.publishedAt { return $0.entry.publishedAt > $1.entry.publishedAt }
+                return $0.id < $1.id
+            }
+        }
+        try Task.checkCancellation()
+        return rows
+    }
+}

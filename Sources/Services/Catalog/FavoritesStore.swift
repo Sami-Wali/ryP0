@@ -15,7 +15,7 @@ final class FavoritesStore: ObservableObject {
         keys = Set(defaults.stringArray(forKey: storageKey) ?? [])
     }
 
-    static func key(source: String, appID: String) -> String { source + "|" + appID }
+    nonisolated static func key(source: String, appID: String) -> String { source + "|" + appID }
     func contains(_ appID: String, source: String) -> Bool {
         keys.contains(Self.key(source: source, appID: appID))
     }

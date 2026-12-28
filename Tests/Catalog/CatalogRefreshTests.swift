@@ -52,6 +52,68 @@ final class CatalogRefreshTests: XCTestCase {
         XCTAssertFalse(catalog.isRefreshing)
     }
 
+    @MainActor func testCatalogListingReuseSearchAndInvalidation() async throws {
+        let loader = CatalogFixtureLoader(cached: nil, fresh: try data(version: "1", count: 150))
+        let catalog = store(loader)
+        await catalog.refreshAndWait()
+        let first = catalog.listing(in: nil)
+        XCTAssertTrue(first === catalog.listing(in: nil))
+        let category = catalog.listing(in: "Tools")
+        XCTAssertTrue(first === catalog.listing(in: nil))
+        XCTAssertTrue(category === catalog.listing(in: "Tools"))
+        let matches = try await first.search("  APP 149 ")
+        XCTAssertEqual(matches.map(\.app.name), ["App 149"])
+        await catalog.refreshAndWait()
+        XCTAssertTrue(first === catalog.listing(in: nil))
+
+        await loader.setFresh(try data(version: "2", count: 2))
+        await catalog.refreshAndWait()
+        let second = catalog.listing(in: nil)
+        XCTAssertFalse(first === second)
+        XCTAssertFalse(category === catalog.listing(in: "Tools"))
+        XCTAssertEqual(second.entries.count, 2)
+        XCTAssertTrue(catalog.listing(in: "No such category").entries.isEmpty)
+        XCTAssertEqual(catalog.listing(in: "Tools").entries.count, 2)
+    }
+
+    @MainActor func testSupersededSearchIsCancelledAndEmptyQueryRestoresAllRows() async throws {
+        let catalog = store(CatalogFixtureLoader(cached: nil, fresh: try data(version: "1", count: 150)))
+        await catalog.refreshAndWait()
+        let listing = catalog.listing(in: nil)
+        let stale = Task { @MainActor in try await listing.search("App 1") }
+        // Both calls are on the main actor. Cancellation happens before the first
+        // task can run, independent of the test device's scheduler speed.
+        stale.cancel()
+        do {
+            _ = try await stale.value
+            XCTFail("A superseded query must not publish results.")
+        } catch is CancellationError {}
+        let newest = try await listing.search("App 148")
+        XCTAssertEqual(newest.map(\.index), [148])
+        let cleared = try await listing.search("   ")
+        XCTAssertEqual(cleared.map(\.id), listing.entries.map(\.id))
+    }
+
+    @MainActor func testInstallerSearchRequiresBothDownloadAndPackageIdentity() async throws {
+        let bytes = Data(#"""
+        {"name":"Search","identifier":"search","apps":[
+          {"name":"Demo A","bundleIdentifier":"org.example.a","developerName":"Dev","iconURL":"",
+           "versions":[{"version":"1","date":"2026-10-10","size":100,"downloadURL":"https://example.com/a.ipa"}]},
+          {"name":"Demo B","bundleIdentifier":"org.example.b","developerName":"Dev","iconURL":"",
+           "versions":[{"version":"1","date":"2026-10-10","size":100,"downloadURL":"http://example.com/b.ipa"}]},
+          {"name":"Demo C","bundleIdentifier":"org.example.c","developerName":"Dev","iconURL":"","githubProjectCard":true,
+           "versions":[{"version":"1","date":"2026-10-10","size":100,"downloadURL":"https://example.com/c.ipa"}]}
+        ]}
+        """#.utf8)
+        let catalog = store(CatalogFixtureLoader(cached: nil, fresh: bytes))
+        await catalog.refreshAndWait()
+        let listing = catalog.listing(in: nil)
+        let regular = try await listing.search("demo")
+        let installable = try await listing.search("demo", installableOnly: true)
+        XCTAssertEqual(regular.count, 3)
+        XCTAssertEqual(installable.map(\.app.name), ["Demo A"])
+    }
+
     @MainActor func testChangedCatalogPublishesOnePreparedSnapshotWithMatchingIndex() async throws {
         let original = try data(version: "1")
         let loader = CatalogFixtureLoader(cached: original, fresh: original)
@@ -73,7 +135,7 @@ final class CatalogRefreshTests: XCTestCase {
         XCTAssertNil(catalog.errorMessage)
     }
 
-    @MainActor func testToolbarAndPullRefreshShareOneInFlightRequest() async throws {
+    @MainActor func testProgrammaticAndPullRefreshShareOneInFlightRequest() async throws {
         let original = try data(version: "1")
         let loader = CatalogFixtureLoader(cached: original, fresh: original)
         let catalog = store(loader)
@@ -85,7 +147,7 @@ final class CatalogRefreshTests: XCTestCase {
         XCTAssertTrue(catalog.isRefreshing)
         catalog.refresh()
         catalog.refresh()
-        let joined = expectation(description: "Pull joined the toolbar refresh")
+        let joined = expectation(description: "Pull joined the programmatic refresh")
         let waiter = Task { @MainActor in
             joined.fulfill()
             await catalog.refreshAndWait()
@@ -145,6 +207,9 @@ final class CatalogRefreshTests: XCTestCase {
                 return controller.children.lazy.compactMap { findNavigation($0) }.first
             }
             let navigation = try XCTUnwrap(findNavigation(host))
+            let item = try XCTUnwrap(navigation.topViewController?.navigationItem)
+            XCTAssertTrue(item.leftBarButtonItems?.isEmpty ?? true,
+                          "The standalone Apps header should have no leading refresh button.")
             let titleMode = navigation.topViewController?.navigationItem.largeTitleDisplayMode
             XCTAssertEqual(titleMode, theme == .ios3 ? .never : .always,
                            "Apple must own the large title transition; classic keeps its compact title")
