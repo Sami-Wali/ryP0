@@ -85,8 +85,8 @@ final class CatalogStore: ObservableObject {
     func app(for id: CatalogAppID) -> CatalogAppEntry? {
         guard let source = sources.first(where: { $0.id == id.sourceID && $0.url == id.sourceURL }),
               let index = snapshot(for: source)?.browseIndex,
-              let app = index.appsByID[id.appID] else { return nil }
-        return CatalogAppEntry(app: app, source: source, index: index.indices[id.appID] ?? 0)
+              let card = index.card(for: id.appID) else { return nil }
+        return CatalogAppEntry(card: card, source: source)
     }
 
     var visibleCatalogs: [VisibleCatalogSource] {

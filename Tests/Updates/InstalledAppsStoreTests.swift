@@ -461,6 +461,25 @@ final class InstalledAppsStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testTabVisitsReuseRecentScansWithoutSuppressingForegroundOrNewSources() async throws {
+        let first = source("First"), other = source("Other")
+        let loader = InstalledStoreCatalogLoader(fresh: [first.url: try data(), other.url: try data()])
+        let probe = InstalledScanProbe(apps: [installed()])
+        let store = try store(loader, probe: probe)
+        await store.refresh(sources: [first], force: false)
+        let checked = try XCTUnwrap(store.lastCheckedAt)
+        await store.refreshOnTabVisit(sources: [first, first], now: checked.addingTimeInterval(2))
+        XCTAssertEqual(probe.count(), 1)
+        await store.refreshOnTabVisit(sources: [first], now: checked.addingTimeInterval(15))
+        XCTAssertEqual(probe.count(), 2)
+        await store.refreshOnTabVisit(sources: [other])
+        XCTAssertEqual(probe.count(), 3)
+        await store.refresh(sources: [other], force: false, rescanAfterCurrent: true)
+        await store.refresh(sources: [other], force: true)
+        XCTAssertEqual(probe.count(), 5)
+    }
+
+    @MainActor
     func testDuplicateNonforcedRefreshesCoalesceForTheSameSourceSet() async throws {
         let source = source()
         let loader = InstalledStoreCatalogLoader(fresh: [source.url: try data()])

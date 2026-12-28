@@ -35,6 +35,8 @@ struct AppGlassActionSurface<Surface: Shape>: ViewModifier {
 
     @Environment(\.appVisualTheme) private var theme
     @Environment(\.isEnabled) private var isEnabled
+    // Dense scrolling lists can use the same tinted fallback on every OS.
+    var usesGlass = true
     var tint: Color? = nil
     var foreground: Color = .primary
     let fallbackFill: AnyShapeStyle
@@ -50,7 +52,7 @@ struct AppGlassActionSurface<Surface: Shape>: ViewModifier {
                 .tint(ClassicPalette.blue)
                 .background { ClassicButtonSurface(prominent: false) }
                 .opacity(isEnabled ? 1 : 0.45)
-        } else if #available(iOS 26.0, *) {
+        } else if #available(iOS 26.0, *), usesGlass {
             interactiveContent
                 .foregroundStyle(foreground)
                 .tint(foreground)

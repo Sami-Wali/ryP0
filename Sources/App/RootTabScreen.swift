@@ -101,7 +101,7 @@ struct RootTabScreen: View {
 
     @ViewBuilder private func customScreen(_ tab: AppTab) -> some View {
         switch tab {
-        case .apps: AppsScreen(liveContainer: hostSession, scrollToTopRequest: appsScrollToTopRequest)
+        case .apps: AppsScreen(liveContainer: hostSession, scrollToTopRequest: $appsScrollToTopRequest)
         case .updates: UpdatesScreen(containers: installedApps)
         case .addApp:
             RequestAppScreen()

@@ -71,11 +71,9 @@ struct SearchScreen: View {
         AppNavigationStack(path: $navigationPath) {
             List {
                 ForEach(matches ?? []) { entry in
-                    CatalogAppCard(app: entry.app, index: entry.index, source: entry.source,
-                                   showsSource: catalog.isShowingMultipleSources, preferredInstaller: installer, onOpen: {
-                        guard navigationPath.isEmpty else { return }
-                        navigationPath.append(entry.id)
-                    })
+                    CatalogCardRow(entry: entry, showsSource: catalog.isShowingMultipleSources,
+                                   preferredInstaller: installer, navigationPath: $navigationPath)
+                    .equatable()
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 7, leading: 16, bottom: 7, trailing: 16))

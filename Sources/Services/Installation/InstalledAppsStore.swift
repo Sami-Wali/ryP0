@@ -190,6 +190,19 @@ final class InstalledAppsStore: ObservableObject {
     /// A foreground check always re-reads local bundles, including after an
     /// installer handoff. Source requests are limited to once per five minutes
     /// unless explicitly refreshed or the configured source list changes.
+    /// Rapid tab switches can reuse a successful scan. Foreground returns,
+    /// installer handoffs and explicit pulls always call refresh directly.
+    func refreshOnTabVisit(sources: [RepositorySource], now: Date = Date()) async {
+        guard canScan, !Task.isCancelled else { return }
+        if isDeviceTracking && !canAutomaticallyScanDevice {
+            if deviceScanFailed && lastCheckedAt == nil { return }
+        } else if let lastCheckedAt, (0..<15).contains(now.timeIntervalSince(lastCheckedAt)),
+                  checkedSourceURLs == Array(Set(sources.map(\.url))).sorted() {
+            return
+        }
+        await refresh(sources: sources, force: false)
+    }
+
     func refresh(sources: [RepositorySource], force: Bool = true, rescanAfterCurrent: Bool = false) async {
         let sourceURLs = Array(Set(sources.map(\.url))).sorted()
         if isChecking {

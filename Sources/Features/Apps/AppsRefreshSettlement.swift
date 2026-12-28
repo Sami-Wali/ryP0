@@ -66,6 +66,8 @@ final class AppsRefreshSettlement: ObservableObject {
             guard let animated = self.pendingScrollAnimation,
                   let scroll = self.scrollView, scroll.window != nil else { return }
             self.pendingScrollAnimation = nil
+            let currentTop = -max(self.expandedTopInset, scroll.adjustedContentInset.top)
+            if !scroll.isDecelerating, abs(scroll.contentOffset.y - currentTop) <= 1 { return }
             scroll.layoutIfNeeded()
             let top = -max(self.expandedTopInset, scroll.adjustedContentInset.top)
             let destination = CGPoint(x: scroll.contentOffset.x, y: top)

@@ -61,8 +61,11 @@ final class CatalogRefreshTests: XCTestCase {
         let category = catalog.listing(in: "Tools")
         XCTAssertTrue(first === catalog.listing(in: nil))
         XCTAssertTrue(category === catalog.listing(in: "Tools"))
+        XCTAssertTrue(first.entries[0].card === category.entries[0].card)
+        XCTAssertTrue(first.entries[0].card === catalog.app(for: first.entries[0].id)?.card)
         let matches = try await first.search("  APP 149 ")
         XCTAssertEqual(matches.map(\.app.name), ["App 149"])
+        XCTAssertTrue(matches.first?.card === first.entries.last?.card)
         await catalog.refreshAndWait()
         XCTAssertTrue(first === catalog.listing(in: nil))
 
@@ -72,8 +75,37 @@ final class CatalogRefreshTests: XCTestCase {
         XCTAssertFalse(first === second)
         XCTAssertFalse(category === catalog.listing(in: "Tools"))
         XCTAssertEqual(second.entries.count, 2)
+        XCTAssertEqual(first.entries.first?.id, second.entries.first?.id)
+        XCTAssertFalse(first.entries.first?.card === second.entries.first?.card)
+        XCTAssertEqual(second.entries.first?.card.displayVersion, "2")
         XCTAssertTrue(catalog.listing(in: "No such category").entries.isEmpty)
         XCTAssertEqual(catalog.listing(in: "Tools").entries.count, 2)
+    }
+
+    func testPreparedCardsPreserveDisplayIdentityAndPortClassification() throws {
+        let data = Data(#"""
+        {"name":"Demo","identifier":"demo","apps":[
+          {"name":"Build","bundleIdentifier":"example.build","developerName":"Dev","iconURL":"",
+           "category":" Ports ","githubURL":"https://github.com/example/repo","versions":[]},
+          {"name":"Download","bundleIdentifier":"example.project","developerName":"Dev","iconURL":"",
+           "category":"ports","subtitle":"  ","localizedDescription":"  A test app  ","githubProjectCard":true,
+           "versions":[
+            {"version":"1","date":"2026-10-01","size":1,"downloadURL":"https://example.com/old.ipa"},
+            {"version":"2","date":"2026-10-02","size":1,"downloadURL":"https://example.com/new.ipa",
+             "ipaBundleIdentifier":"example.package"}]}
+        ]}
+        """#.utf8)
+        let repository = try JSONDecoder().decode(Repository.self, from: data)
+        let index = CatalogBrowseIndex(repository: repository)
+        let cards = index.cards(in: "PORTS")
+        XCTAssertEqual(cards.map(\.index), [0, 1])
+        XCTAssertEqual(cards[0].category, "Ports")
+        XCTAssertTrue(cards[0].isSourceOnlyPort)
+        XCTAssertNil(cards[0].displayVersion)
+        XCTAssertEqual(cards[1].portSection, .readyIPA)
+        XCTAssertEqual(cards[1].displayVersion, "2")
+        XCTAssertEqual(cards[1].bundleID, "example.package")
+        XCTAssertEqual(cards[1].subtitle, "A test app")
     }
 
     @MainActor func testSupersededSearchIsCancelledAndEmptyQueryRestoresAllRows() async throws {

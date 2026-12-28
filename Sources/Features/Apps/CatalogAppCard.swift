@@ -2,6 +2,28 @@ import SwiftUI
 
 // MARK: - Catalog App Card
 
+/// Each list owns a stable navigation binding. A new snapshot replaces the
+/// card reference even if its app ID and visible version haven't changed.
+struct CatalogCardRow: View, Equatable {
+    let entry: CatalogAppEntry
+    let showsSource: Bool
+    var preferredInstaller: LocalIPAInstaller? = nil
+    @Binding var navigationPath: [CatalogAppID]
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.entry.card === rhs.entry.card && lhs.entry.source == rhs.entry.source &&
+            lhs.showsSource == rhs.showsSource && lhs.preferredInstaller == rhs.preferredInstaller
+    }
+
+    var body: some View {
+        CatalogAppCard(card: entry.card, source: entry.source, showsSource: showsSource,
+                       preferredInstaller: preferredInstaller, onOpen: {
+            guard navigationPath.isEmpty else { return }
+            navigationPath.append(entry.id)
+        })
+    }
+}
+
 struct CatalogAppCard: View {
 
     // MARK: - Dependencies and State
@@ -12,21 +34,19 @@ struct CatalogAppCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.winterSnowScene) private var winterSnowScene
 
-    let app: RepositoryApp
-    let index: Int
+    let card: CatalogCardData
+    private var app: RepositoryApp { card.app }
     let onOpen: () -> Void
     var iconCache: IconImageCache = .shared
-    private let entrySource: RepositorySource?
+    private let source: RepositorySource
     private let showsSource: Bool
     private let preferredInstaller: LocalIPAInstaller?
-    private var source: RepositorySource { entrySource ?? catalog.activeSource }
     private var sourceLabel: String? { showsSource ? source.name : nil }
     private var snowID: String {
         showsSource ? "catalog.\(source.id).\(app.id)" : "catalog.\(app.id)"
     }
 
     @Environment(\.openURL) private var openURL
-    @EnvironmentObject private var catalog: CatalogStore
     @ObservedObject private var favorites = FavoritesStore.shared
     @ObservedObject private var registeredInstallers: RegisteredInstallerStore
     @ObservedObject private var installerAvailability: InstallerAvailability
@@ -43,29 +63,34 @@ struct CatalogAppCard: View {
 
     // MARK: - Initialization
 
-    init(app: RepositoryApp, index: Int, source: RepositorySource? = nil,
+    init(app: RepositoryApp, index: Int, source: RepositorySource = .builtIn,
          showsSource: Bool = false, preferredInstaller: LocalIPAInstaller? = nil,
          onOpen: @escaping () -> Void, iconCache: IconImageCache = .shared,
+         installerAvailability: InstallerAvailability? = nil, registeredInstallerStore: RegisteredInstallerStore? = nil) {
+        self.init(card: CatalogCardData(app: app, index: index), source: source, showsSource: showsSource,
+                  preferredInstaller: preferredInstaller, onOpen: onOpen, iconCache: iconCache,
+                  installerAvailability: installerAvailability, registeredInstallerStore: registeredInstallerStore)
+    }
+
+    init(card: CatalogCardData, source: RepositorySource, showsSource: Bool,
+         preferredInstaller: LocalIPAInstaller?, onOpen: @escaping () -> Void, iconCache: IconImageCache = .shared,
          installerAvailability: InstallerAvailability? = nil, registeredInstallerStore: RegisteredInstallerStore? = nil) {
         _installerAvailability = ObservedObject(wrappedValue: installerAvailability ?? .shared)
         _registeredInstallers = ObservedObject(wrappedValue: registeredInstallerStore ?? .shared)
         self.preferredInstaller = preferredInstaller
-        self.app = app
-        self.index = index
+        self.card = card
         self.onOpen = onOpen
-        entrySource = source
+        self.source = source
         self.showsSource = showsSource
         self.iconCache = iconCache
-        _iconTheme = State(initialValue: iconCache.memoryIcon(for: app.iconURL)?.theme)
-        _iconThemeURL = State(initialValue: app.iconURL)
+        let iconURL = card.app.iconURL
+        _iconTheme = State(initialValue: iconCache.memoryIcon(for: iconURL)?.theme)
+        _iconThemeURL = State(initialValue: iconURL)
     }
 
     private var theme: AppCardTheme {
-        (iconThemeURL == app.iconURL ? iconTheme : nil)
-        ?? iconCache.memoryIcon(for: app.iconURL)?.theme ?? AppCardTheme.forApp(
-            app,
-            index: index
-        )
+        let palette = iconThemeURL == app.iconURL ? iconTheme : iconCache.memoryIcon(for: app.iconURL)?.theme
+        return palette ?? AppCardTheme.forApp(app, index: card.index)
     }
 
     private func updateIconTheme(_ icon: CachedAppIcon?) {
@@ -76,42 +101,23 @@ struct CatalogAppCard: View {
     }
 
     private var subtitle: String {
-        [
-            app.subtitle,
-            app.localizedDescription,
-            String(localized: "\(app.name) for iOS")
-        ]
-        .compactMap {
-            $0?.trimmingCharacters(
-                in: .whitespacesAndNewlines
-            )
-        }
-        .first(
-            where: {
-                !$0.isEmpty
-            }
-        ) ?? app.name
+        card.subtitle ?? String(localized: "\(app.name) for iOS")
     }
 
     private var versionSummary: String {
-        if app.isSourceOnlyPort {
+        if card.isSourceOnlyPort {
             return GitHubReleaseClient.projectURL(for: app)?.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
                 ?? String(localized: "Source code")
         }
-        let latest = app.latestVersion
-        let displayVersion = latest?.displayVersion ?? String(localized: "Unavailable")
-        let bundleID = latest.flatMap { app.installationIdentity(for: $0)?.bundleIdentifier } ?? app.bundleIdentifier
-        return "\(displayVersion) · \(bundleID)"
+        let version = card.displayVersion ?? String(localized: "Unavailable")
+        return "\(version) · \(card.bundleID)"
     }
 
-    private var categoryLabel: String? {
-        let category = app.category?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return category.isEmpty ? nil : category
-    }
+    private var categoryLabel: String? { card.category }
 
     private var visibleCategoryLabel: String? {
         let label = categoryLabel
-        if app.isSourceOnlyPort && label?.caseInsensitiveCompare("Ports") == .orderedSame {
+        if card.isSourceOnlyPort && label?.caseInsensitiveCompare("Ports") == .orderedSame {
             return nil
         }
         return label
@@ -122,9 +128,7 @@ struct CatalogAppCard: View {
     private static let cardHeight: CGFloat = 100
 
     private func cardFace(status: AppCardStatus) -> some View {
-        let cardTheme = theme
-
-        return HStack(spacing: 14) {
+        HStack(spacing: 14) {
 
             AppIconView(
                 url: app.iconURL,
@@ -172,7 +176,7 @@ struct CatalogAppCard: View {
                 }
                 .padding(
                     .trailing,
-                    app.browserDownloadURL != nil ? 132 : 92
+                    card.browserDownloadURL != nil ? 132 : 92
                 )
 
                 cardMetadata(status: status)
@@ -197,17 +201,18 @@ struct CatalogAppCard: View {
             if visualTheme.usesCustomCanvas {
                 AppCardSurface(cornerRadius: 22, snowID: snowID)
             } else {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(LinearGradient(colors: [cardTheme.start, cardTheme.end],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                .shadow(color: .black.opacity(0.22), radius: 10, y: 5)
+                let cardTheme = theme
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(LinearGradient(colors: [cardTheme.start, cardTheme.end],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .shadow(color: .black.opacity(0.15), radius: 3, y: 2)
             }
         }
     }
 
     private func cardMetadata(status: AppCardStatus) -> some View {
         HStack(spacing: 7) {
-            if app.isSourceOnlyPort {
+            if card.isSourceOnlyPort {
                 metadataBadge(Text("Build It Yourself"), systemImage: "hammer.fill")
             } else if differentiateWithoutColor {
                 Image(systemName: status.symbol)
@@ -283,7 +288,7 @@ struct CatalogAppCard: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                Text([app.isSourceOnlyPort ? String(localized: "Build It Yourself") : app.latestVersion?.displayVersion,
+                Text([card.isSourceOnlyPort ? String(localized: "Build It Yourself") : card.displayVersion,
                       visibleCategoryLabel].compactMap { $0 }.joined(separator: " · "))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(ClassicPalette.blue)
@@ -292,7 +297,7 @@ struct CatalogAppCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             // At accessible sizes the action gets its own line, rather than
             // reserving most of a narrow row for a floating Install button.
-            .padding(.trailing, dynamicTypeSize.isAccessibilitySize ? 0 : (app.browserDownloadURL != nil ? 132 : 80))
+            .padding(.trailing, dynamicTypeSize.isAccessibilitySize ? 0 : (card.browserDownloadURL != nil ? 132 : 80))
         }
         .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? 56 : 0)
         .padding(12)
@@ -303,7 +308,7 @@ struct CatalogAppCard: View {
     // MARK: - View
 
     var body: some View {
-        let cardStatus = AppCardStatus.forApp(app)
+        let cardStatus = AppCardStatus.forCard(card)
 
         Button(
             action: onOpen
@@ -334,14 +339,14 @@ struct CatalogAppCard: View {
         .accessibilityLabel(
             [String(localized: "View \(app.name)"), categoryLabel, sourceLabel].compactMap { $0 }.joined(separator: ", ")
         )
-        .accessibilityValue(visualTheme == .ios3 ? "" : app.isSourceOnlyPort
+        .accessibilityValue(visualTheme == .ios3 ? "" : card.isSourceOnlyPort
             ? String(localized: "Build It Yourself") : cardStatus.localizedLabel)
-        .accessibilityHint(visualTheme == .ios3 ? "" : app.isSourceOnlyPort
+        .accessibilityHint(visualTheme == .ios3 ? "" : card.isSourceOnlyPort
             ? String(localized: "View source code and build instructions") : cardStatus.explanation)
 
         .modifier(AppContextMenu(observesPresentation: visualTheme == .winter, onPresent: {
             if !reduceMotion { winterSnowScene?.dropCardSnow(from: snowID) }
-        }, menuItems: { cardContextMenu }, preview: { cardMenuPreview(status: cardStatus) }))
+        }, menuItems: { InstalledUpdateMenuContent { cardContextMenu } }, preview: { cardMenuPreview(status: cardStatus) }))
 
         .alert("App Icon", isPresented: Binding(
             get: { iconMessage != nil }, set: { if !$0 { iconMessage = nil } }
@@ -352,9 +357,9 @@ struct CatalogAppCard: View {
             alignment: (visualTheme == .ios3 && dynamicTypeSize.isAccessibilitySize) ? .bottomTrailing : .trailing
         ) {
 
-            if app.isSourceOnlyPort {
+            if card.isSourceOnlyPort {
                 sourceProjectAction
-            } else if let url = app.browserDownloadURL {
+            } else if let url = card.browserDownloadURL {
                 Button { openURL(url) } label: { installActionLabel }
                     .buttonStyle(.plain)
                     .accessibilityHint("Downloads open in Safari and are not saved in ryP0.")
@@ -461,18 +466,20 @@ struct CatalogAppCard: View {
 
     @ViewBuilder private var cardContextMenu: some View {
 
-        Button(favorites.contains(app.id, source: source.url) ? "Remove Favorite" : "Add to Favorites",
-               systemImage: favorites.contains(app.id, source: source.url) ? "heart.slash" : "heart") {
+        let isFavorite = favorites.contains(app.id, source: source.url)
+        let multipleMembers = app.hasMultipleProjectMembers
+        Button(isFavorite ? "Remove Favorite" : "Add to Favorites",
+               systemImage: isFavorite ? "heart.slash" : "heart") {
             favorites.toggle(app.id, source: source.url)
         }
-        if app.hasMultipleProjectMembers {
+        if multipleMembers {
             Button("Choose App and Version", systemImage: "list.bullet") { onOpen() }
-        } else if !app.isSourceOnlyPort {
-            Button(app.browserDownloadURL != nil ? String(localized: "Copy Download Page Link") : String(localized: "Copy Latest IPA Link"), systemImage: "doc.on.doc") {
+        } else if !card.isSourceOnlyPort {
+            Button(card.browserDownloadURL != nil ? String(localized: "Copy Download Page Link") : String(localized: "Copy Latest IPA Link"), systemImage: "doc.on.doc") {
                 Task { await copyLatestLink() }
             }
         }
-        if !app.isSourceOnlyPort, app.browserDownloadURL == nil, !app.hasMultipleProjectMembers,
+        if !card.isSourceOnlyPort, card.browserDownloadURL == nil, !multipleMembers,
            let version = app.preferredInstallVersion(format: preferredFormat),
            CatalogClient.secureURL(version.downloadURL) != nil {
             registeredInstallerOptions(version: version)
@@ -490,9 +497,9 @@ struct CatalogAppCard: View {
                 }
             }
         }
-        if !app.isSourceOnlyPort {
+        if !card.isSourceOnlyPort {
             Button("Copy Bundle ID", systemImage: "number") {
-                UIPasteboard.general.string = app.currentBundleIdentifier
+                UIPasteboard.general.string = card.bundleID
             }
         }
         if let iconURL = CatalogClient.secureURL(app.iconURL) {
@@ -517,7 +524,7 @@ struct CatalogAppCard: View {
             let scale = min(size.width / width, size.height / height, 1)
             cardFace(status: status)
                 .overlay(alignment: .trailing) {
-                    if app.isSourceOnlyPort { sourceProjectAction }
+                    if card.isSourceOnlyPort { sourceProjectAction }
                     else { installActionLabel.padding(.trailing, 16) }
                 }
                 .frame(width: width, height: height)
@@ -546,7 +553,7 @@ struct CatalogAppCard: View {
 
             } else {
 
-                Text(app.browserDownloadURL != nil ? String(localized: "Open in Safari") : String(localized: "Install"))
+                Text(card.browserDownloadURL != nil ? String(localized: "Open in Safari") : String(localized: "Install"))
 
             }
         }
@@ -569,8 +576,7 @@ struct CatalogAppCard: View {
             minHeight: visualTheme == .ios3 ? 44 : nil
         )
         .modifier(AppGlassActionSurface(
-            tint: theme.button.opacity(0.35),
-            foreground: .primary,
+            usesGlass: false,
             fallbackFill: AnyShapeStyle(theme.button),
             fallbackForeground: Color(red: 0.11, green: 0.11, blue: 0.12),
             shape: installActionShape
@@ -591,8 +597,7 @@ struct CatalogAppCard: View {
                 .padding(.vertical, 9)
                 .frame(minWidth: 74, minHeight: visualTheme == .ios3 ? 44 : nil)
                 .modifier(AppGlassActionSurface(
-                    tint: theme.button.opacity(0.35),
-                    foreground: .primary,
+                    usesGlass: false,
                     fallbackFill: AnyShapeStyle(theme.button),
                     fallbackForeground: Color(red: 0.11, green: 0.11, blue: 0.12),
                     shape: Capsule()
@@ -653,7 +658,7 @@ struct CatalogAppCard: View {
     }
 
     private func startDownload(_ version: AppVersion) {
-        if let url = app.browserDownloadURL { openURL(url); return }
+        if let url = card.browserDownloadURL { openURL(url); return }
         guard let installationApp = app.installationApp(for: version) else { return }
         DownloadStore.shared.start(app: installationApp, version: version, source: source.url)
     }
@@ -749,7 +754,7 @@ struct CatalogAppCard: View {
         defer { isResolving = false }
         do {
             let version = try await resolvedVersion()
-            guard let url = app.browserDownloadURL ?? CatalogClient.secureURL(version.downloadURL) else {
+            guard let url = card.browserDownloadURL ?? CatalogClient.secureURL(version.downloadURL) else {
                 throw InstallerError.invalidDownload
             }
             UIPasteboard.general.url = url

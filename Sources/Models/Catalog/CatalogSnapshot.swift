@@ -33,11 +33,18 @@ struct CatalogAppID: Hashable {
 }
 
 struct CatalogAppEntry: Identifiable, Sendable {
-    let app: RepositoryApp
+    let card: CatalogCardData
     let source: RepositorySource
-    let index: Int
+    let id: CatalogAppID
 
-    var id: CatalogAppID { CatalogAppID(sourceID: source.id, sourceURL: source.url, appID: app.id) }
+    var app: RepositoryApp { card.app }
+    var index: Int { card.index }
+
+    init(card: CatalogCardData, source: RepositorySource) {
+        self.card = card
+        self.source = source
+        id = CatalogAppID(sourceID: source.id, sourceURL: source.url, appID: card.app.id)
+    }
 }
 
 /// Comparing source metadata and digest avoids walking app histories during UI updates.
@@ -59,8 +66,8 @@ final class CatalogListing: Sendable {
         self.sources = sources
         entries = sources.flatMap { input in
             let index = input.snapshot.browseIndex
-            return index.apps(in: category, matching: "").map {
-                CatalogAppEntry(app: $0, source: input.source, index: index.indices[$0.id] ?? 0)
+            return index.cards(in: category).map {
+                CatalogAppEntry(card: $0, source: input.source)
             }
         }
     }

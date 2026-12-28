@@ -9,7 +9,6 @@ struct AppsScreen: View {
     @EnvironmentObject private var catalog: CatalogStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appVisualTheme) private var visualTheme
-    @Environment(\.appTabIsActive) private var isTabActive
     @Environment(\.winterSnowScene) private var winterSnowScene
     @ObservedObject private var favorites = FavoritesStore.shared
     @StateObject private var refreshSettlement = AppsRefreshSettlement()
@@ -26,12 +25,12 @@ struct AppsScreen: View {
     @State private var liveContainerError: String?
     @State private var isReturningToContainer = false
     private let liveContainer: LiveContainerSession
-    private let scrollToTopRequest: Int
+    private let scrollToTopRequest: Binding<Int>
 
     // MARK: - Initialization
 
     init(liveContainer: LiveContainerSession = .current, initialCategory: String? = nil,
-         initialPortSection: PortDistribution = .readyIPA, scrollToTopRequest: Int = 0) {
+         initialPortSection: PortDistribution = .readyIPA, scrollToTopRequest: Binding<Int> = .constant(0)) {
         self.liveContainer = liveContainer
         self.scrollToTopRequest = scrollToTopRequest
         _selectedCategory = State(initialValue: initialCategory)
@@ -54,8 +53,8 @@ struct AppsScreen: View {
         let isPorts = isPortsCategory
         guard isPorts || favoritesOnly else { return entries }
         return entries.filter {
-            (!isPorts || $0.app.portSection == selectedPortSection) &&
-            (!favoritesOnly || favorites.contains($0.app.id, source: $0.source.url))
+            (!isPorts || $0.card.portSection == selectedPortSection) &&
+            (!favoritesOnly || favorites.contains($0.id.appID, source: $0.source.url))
         }
     }
 
@@ -201,13 +200,8 @@ struct AppsScreen: View {
             selectedPortSection = .readyIPA
             navigationPath.removeAll()
         }
-        .onChange(of: isTabActive) { _, active in
-            if !active { refreshSettlement.cancel() }
-        }
-        .onChange(of: scrollToTopRequest) { _, _ in
-            navigationPath.removeAll()
-            refreshSettlement.scrollToTop(animated: !reduceMotion)
-        }
+        .modifier(AppsTabEvents(request: scrollToTopRequest, navigationPath: $navigationPath,
+                                settlement: refreshSettlement))
     }
 
     // MARK: - Classic Toolbar
@@ -389,14 +383,13 @@ struct AppsScreen: View {
     // MARK: - App Cards
 
     private func appRows(_ apps: [CatalogAppEntry]) -> some DynamicViewContent {
-        ForEach(apps) { entry in
-            CatalogAppCard(app: entry.app, index: entry.index, source: entry.source,
-                           showsSource: catalog.isShowingMultipleSources, onOpen: {
-                guard navigationPath.isEmpty else { return }
-                navigationPath.append(entry.id)
-            })
-            .padding(.horizontal, 16)
-            .padding(.vertical, visualTheme == .ios3 ? 4 : visualTheme == .winter ? 10 : 7)
+        let showsSource = catalog.isShowingMultipleSources
+        let verticalInset: CGFloat = visualTheme == .ios3 ? 4 : visualTheme == .winter ? 10 : 7
+        return ForEach(apps) { entry in
+            CatalogCardRow(entry: entry, showsSource: showsSource, navigationPath: $navigationPath)
+                .equatable()
+                .padding(.horizontal, 16)
+                .padding(.vertical, verticalInset)
         }
     }
 
@@ -662,3 +655,24 @@ struct AppsScreen: View {
     }
 }
 
+
+/// Observe tab activity outside the catalog body. A tab tap only needs to
+/// drive the scroll view unless there is a details screen to pop.
+private struct AppsTabEvents: ViewModifier {
+    @Environment(\.appTabIsActive) private var active
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Binding var request: Int
+    @Binding var navigationPath: [CatalogAppID]
+    let settlement: AppsRefreshSettlement
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: active) { _, active in
+                if !active { settlement.cancel() }
+            }
+            .onChange(of: request) { _, _ in
+                if !navigationPath.isEmpty { navigationPath.removeAll() }
+                settlement.scrollToTop(animated: !reduceMotion)
+            }
+    }
+}

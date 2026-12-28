@@ -16,8 +16,20 @@ struct AppIconView: View {
     @State private var loadedURL: String?
     @State private var cacheRevision = 0
 
+    init(url: String?, size: CGFloat = 58, onIconLoaded: ((CachedAppIcon?) -> Void)? = nil,
+         cache: IconImageCache = .shared) {
+        self.url = url
+        self.size = size
+        self.onIconLoaded = onIconLoaded
+        self.cache = cache
+        // Seed recycled rows before layout. A warm image needs no state write
+        // or placeholder-to-image transition in the first frame.
+        _loadedIcon = State(initialValue: url.flatMap { cache.memoryIcon(for: $0) })
+        _loadedURL = State(initialValue: url)
+    }
+
     private var currentIcon: CachedAppIcon? {
-        if loadedURL == url, let loadedIcon { return loadedIcon }
+        if loadedURL == url { return loadedIcon }
         return url.flatMap { cache.memoryIcon(for: $0) }
     }
 
@@ -68,19 +80,17 @@ struct AppIconView: View {
         }
         .task(id: "\(url ?? "")|\(cacheRevision)") {
             guard let url, !url.isEmpty else {
-                loadedIcon = nil
-                loadedURL = nil
+                if loadedIcon != nil { loadedIcon = nil }
+                if loadedURL != nil { loadedURL = nil }
                 onIconLoaded?(nil)
                 return
             }
             if loadedURL != url {
                 loadedIcon = cache.memoryIcon(for: url)
                 loadedURL = url
-                onIconLoaded?(loadedIcon)
             }
-            if let loadedIcon, loadedIcon.isFresh {
-                return
-            }
+            onIconLoaded?(loadedIcon)
+            if let loadedIcon, loadedIcon.isFresh { return }
             if loadedIcon == nil {
                 let saved = await cache.cachedIcon(for: url)
                 guard !Task.isCancelled else { return }
@@ -89,6 +99,9 @@ struct AppIconView: View {
                     if saved.isFresh { return }
                 }
             }
+            // Allow a fast fling to cancel offscreen requests. Memory and disk
+            // hits above are still shown immediately, including stale artwork.
+            do { try await Task.sleep(for: .milliseconds(70)) } catch { return }
             let fresh = await cache.refreshedIcon(for: url)
             guard !Task.isCancelled else { return }
             if let fresh { accept(fresh, for: url) }

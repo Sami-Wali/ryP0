@@ -184,10 +184,11 @@ struct UpdatesScreen: View {
             if !usesInjectedStore, tabActive {
                 do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
                 guard !Task.isCancelled else { return }
-                if selectedContainer == nil {
-                    await containers.refresh(sources: catalog.sources, force: false)
-                } else {
-                    await activeStore.refresh(sources: catalog.sources, force: false)
+                let sources = catalog.sources
+                await withTaskGroup(of: Void.self) { group in
+                    for store in locationStores {
+                        group.addTask { await store.refreshOnTabVisit(sources: sources) }
+                    }
                 }
             }
         }

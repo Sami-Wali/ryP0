@@ -113,13 +113,16 @@ actor IconImageCache {
     // MARK: - Prepared icon lookup
 
     nonisolated func memoryIcon(for text: String) -> CachedAppIcon? {
-        guard let url = CatalogClient.secureURL(text) else { return nil }
+        // Only validated absolute HTTPS URLs are stored. Most rows already
+        // supply that exact key. Keep normalization for escaped URL variants.
+        if let hit = icons.icon(for: text) { return hit }
+        guard let url = CatalogClient.secureURL(text), url.absoluteString != text else { return nil }
         return icons.icon(for: url.absoluteString)
     }
 
     func cachedIcon(for text: String) -> CachedAppIcon? {
-        guard let url = CatalogClient.secureURL(text) else { return nil }
-        if let icon = memoryIcon(for: text) { return icon }
+        guard !Task.isCancelled, let url = CatalogClient.secureURL(text) else { return nil }
+        if let icon = icons.icon(for: url.absoluteString) { return icon }
         let key = cacheKey(for: url)
         guard let data = try? Data(contentsOf: imageURL(for: key), options: .mappedIfSafe),
               let image = downsample(data) else { return nil }
@@ -133,6 +136,7 @@ actor IconImageCache {
     // MARK: - Conditional icon refresh
 
     func refreshedIcon(for text: String) async -> CachedAppIcon? {
+        guard !Task.isCancelled else { return nil }
         let revision = cacheRevision
         if let fast = memoryIcon(for: text), fast.isFresh { return fast }
         guard let url = CatalogClient.secureURL(text) else { return nil }

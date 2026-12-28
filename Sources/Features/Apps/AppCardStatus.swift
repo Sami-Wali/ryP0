@@ -30,153 +30,33 @@ struct AppCardStatus {
         }
     }
 
-    static func forApp(
-        _ app: RepositoryApp,
-        now: Date = Date()
-    ) -> AppCardStatus {
+    static func forApp(_ app: RepositoryApp, now: Date = Date()) -> AppCardStatus {
+        forCard(CatalogCardData(app: app, index: 0), now: now)
+    }
 
-        if app.browserDownloadURL != nil {
+    static func forCard(_ card: CatalogCardData, now: Date = Date()) -> AppCardStatus {
+        if card.browserDownloadURL != nil {
             return AppCardStatus(label: "Browser Required", symbol: "safari", color: .blue)
         }
-
-        guard
-            let status = app.status,
-
-            let checkedAtText =
-                status.checkedAt,
-
-            let checkedAt =
-                ISO8601DateFormatter.standard
-                    .date(
-                        from:
-                            checkedAtText
-                    )
-                ??
-                ISO8601DateFormatter
-                    .fractional
-                    .date(
-                        from:
-                            checkedAtText
-                    ),
-
-            now.timeIntervalSince(
-                checkedAt
-            ) <=
-                24 * 60 * 60,
-
-            checkedAt.timeIntervalSince(
-                now
-            ) <= 60
-
-        else {
-
-            return AppCardStatus(
-                label: "Unknown",
-                symbol:
-                    "questionmark.circle",
-                color: Color(
-                    red:
-                        142.0 / 255,
-                    green:
-                        142.0 / 255,
-                    blue:
-                        147.0 / 255
-                )
-            )
-        }
-
+        let unknown = AppCardStatus(label: "Unknown", symbol: "questionmark.circle",
+                                    color: Color(red: 142.0 / 255, green: 142.0 / 255, blue: 147.0 / 255))
+        guard let checkedAt = card.checkedAt, let status = card.app.status,
+              (-60...86_400).contains(now.timeIntervalSince(checkedAt)) else { return unknown }
         if status.state == "update-error" {
             return AppCardStatus(label: "Update Error", symbol: "exclamationmark.triangle.fill", color: .orange)
         }
-        guard let latest = app.latestVersion,
-              CatalogClient.secureURL(latest.downloadURL) != nil,
-              status.checkedDownloadURL == latest.downloadURL else {
+        guard card.matchesLatestDownload else {
             return AppCardStatus(label: "Unknown", symbol: "questionmark.circle", color: .gray)
         }
-
         switch status.state {
-
         case "healthy":
-
-            return AppCardStatus(
-                label: "Healthy",
-                symbol:
-                    "checkmark.circle.fill",
-                color: Color(
-                    red:
-                        36.0 / 255,
-                    green:
-                        138.0 / 255,
-                    blue:
-                        61.0 / 255
-                )
-            )
-
+            return AppCardStatus(label: "Healthy", symbol: "checkmark.circle.fill",
+                                 color: Color(red: 36.0 / 255, green: 138.0 / 255, blue: 61.0 / 255))
         case "broken":
-
-            return AppCardStatus(
-                label: "Broken",
-                symbol:
-                    "xmark.circle.fill",
-                color: Color(
-                    red: 1,
-                    green:
-                        59.0 / 255,
-                    blue:
-                        48.0 / 255
-                )
-            )
-
-        case "update-error":
-
-            return AppCardStatus(
-                label:
-                    "Update Error",
-                symbol:
-                    "exclamationmark.triangle.fill",
-                color: Color(
-                    red: 1,
-                    green:
-                        149.0 / 255,
-                    blue: 0
-                )
-            )
-
+            return AppCardStatus(label: "Broken", symbol: "xmark.circle.fill",
+                                 color: Color(red: 1, green: 59.0 / 255, blue: 48.0 / 255))
         default:
-
-            return AppCardStatus(
-                label: "Unknown",
-                symbol:
-                    "questionmark.circle",
-                color: Color(
-                    red:
-                        142.0 / 255,
-                    green:
-                        142.0 / 255,
-                    blue:
-                        147.0 / 255
-                )
-            )
+            return unknown
         }
     }
-}
-
-// MARK: - ISO8601 Date Formatter
-
-private extension ISO8601DateFormatter {
-
-    static let standard = ISO8601DateFormatter()
-
-    static let fractional: ISO8601DateFormatter = {
-
-        let formatter =
-            ISO8601DateFormatter()
-
-        formatter.formatOptions = [
-            .withInternetDateTime,
-            .withFractionalSeconds
-        ]
-
-        return formatter
-    }()
 }

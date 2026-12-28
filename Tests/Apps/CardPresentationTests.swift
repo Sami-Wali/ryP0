@@ -47,6 +47,17 @@ final class CardPresentationTests: XCTestCase {
         XCTAssertEqual(AppCardStatus.forApp(try app(status: state), now: now).label, "Update Error")
     }
 
+    func testReusedCardChecksAgeAtDisplayTime() throws {
+        let app = try app(status: ["state": "healthy", "checkedAt": "2026-10-09T11:00:00.500Z",
+                                   "checkedDownloadURL": "https://example.invalid/app.ipa"])
+        let card = CatalogCardData(app: app, index: 0)
+        let checkedAt = try XCTUnwrap(card.checkedAt)
+        XCTAssertEqual(AppCardStatus.forCard(card, now: checkedAt.addingTimeInterval(-61)).label, "Unknown")
+        XCTAssertEqual(AppCardStatus.forCard(card, now: checkedAt.addingTimeInterval(-60)).label, "Healthy")
+        XCTAssertEqual(AppCardStatus.forCard(card, now: checkedAt.addingTimeInterval(86_400)).label, "Healthy")
+        XCTAssertEqual(AppCardStatus.forCard(card, now: checkedAt.addingTimeInterval(86_401)).label, "Unknown")
+    }
+
     func testBrowserDownloadIsOptInAndPreservedForInstallationIdentity() throws {
         var app = try self.app(status: ["state": "broken"])
         XCTAssertNil(app.browserDownloadURL)

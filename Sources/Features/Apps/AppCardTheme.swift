@@ -13,6 +13,8 @@ struct AppCardTheme: Equatable {
     var end: Color { Color(uiColor: endColor) }
     var button: Color { Color(uiColor: buttonColor) }
 
+    private static let neutral = fromTint(UIColor(white: 0.3, alpha: 1))
+
     static func forApp(_ app: RepositoryApp, index: Int) -> AppCardTheme {
         // A stable fallback while the cached icon loads; no name matching or
         // list-position palette, which could change color after filtering.
@@ -22,7 +24,7 @@ struct AppCardTheme: Equatable {
                                     green: CGFloat((rgb >> 8) & 255) / 255,
                                     blue: CGFloat(rgb & 255) / 255, alpha: 1))
         }
-        return fromTint(UIColor(white: 0.3, alpha: 1))
+        return neutral
     }
 
     static func fromIcon(_ image: UIImage) -> AppCardTheme? {
