@@ -576,7 +576,8 @@ struct CatalogAppCard: View {
             minHeight: visualTheme == .ios3 ? 44 : nil
         )
         .modifier(AppGlassActionSurface(
-            usesGlass: false,
+            tint: theme.button.opacity(0.35),
+            foreground: .primary,
             fallbackFill: AnyShapeStyle(theme.button),
             fallbackForeground: Color(red: 0.11, green: 0.11, blue: 0.12),
             shape: installActionShape
@@ -597,7 +598,8 @@ struct CatalogAppCard: View {
                 .padding(.vertical, 9)
                 .frame(minWidth: 74, minHeight: visualTheme == .ios3 ? 44 : nil)
                 .modifier(AppGlassActionSurface(
-                    usesGlass: false,
+                    tint: theme.button.opacity(0.35),
+                    foreground: .primary,
                     fallbackFill: AnyShapeStyle(theme.button),
                     fallbackForeground: Color(red: 0.11, green: 0.11, blue: 0.12),
                     shape: Capsule()

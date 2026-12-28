@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 struct WhatsNewScreen: View {
-    static let release = "2.3"
-    static let seenPreferenceKey = "ryp0.hasSeenWhatsNew23"
+    static let release = "2.4"
+    static let seenPreferenceKey = "ryp0.hasSeenWhatsNew\(release.replacingOccurrences(of: ".", with: ""))"
 
     static var isCurrentRelease: Bool {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -84,27 +84,38 @@ struct WhatsNewScreen: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Color.primary.opacity(0.7))
 
-                Text(page == .appearance ? LocalizedStringKey("A New Look") : "ryP0 Now Supports Strata and Kagura")
+                Text(page == .appearance ? LocalizedStringKey("A New Look") : "Apps and Updates")
                     .font(.system(.largeTitle, design: .rounded, weight: .bold))
                     .accessibilityAddTraits(.isHeader)
             }
             .multilineTextAlignment(.center)
 
-            if page == .appearance {
-                VStack(spacing: 10) {
-                    appearanceRow("Winter", subtitle: "A moonlit landscape with falling snow.",
-                                  icon: "snowflake", tint: .cyan)
-                    appearanceRow("Sakura", subtitle: "A soft pink accent for your theme.",
-                                  icon: "paintpalette.fill", tint: .sakura)
-                    appearanceRow("Background Audio", subtitle: "Import an MP3 from Sound settings to play while you browse.",
-                                  icon: "speaker.wave.2.fill", tint: .purple)
+            VStack(spacing: 10) {
+                if page == .appearance {
+                    featureRow("Winter",
+                               subtitle: "Snow settles on cards and category tabs. Swipe the category bar or press and hold a card to shake it off.",
+                               icon: "snowflake", tint: .cyan)
+                    featureRow("Background Music",
+                               subtitle: "Import an MP3 from Sound settings to play while you browse.",
+                               icon: "music.note", tint: .purple)
+                    featureRow("Sakura", subtitle: "A soft pink accent for your theme.",
+                               icon: "paintpalette.fill", tint: .sakura)
+                    if let issues = URL(string: "https://github.com/Sami-Wali/ryP0/issues/new") {
+                        Link("Report a problem with snow or music", destination: issues)
+                            .font(.footnote.weight(.semibold))
+                            .multilineTextAlignment(.center)
+                            .frame(minHeight: 44)
+                    }
+                } else {
+                    featureRow("Strata and Kagura", subtitle: "Install apps and track updates in either container.",
+                               icon: "shippingbox.fill", tint: .cyan)
+                    featureRow("Unified Catalog", subtitle: "Choose which sources to browse together in one list.",
+                               icon: "square.stack.3d.up.fill", tint: .purple)
+                    featureRow("Prefer TIPA", subtitle: "Choose TIPA by default when both IPA and TIPA are available.",
+                               icon: "doc.zipper", tint: .teal)
+                    featureRow("Smoother Browsing", subtitle: "Cards reuse app details and icons as you scroll, search, and switch tabs.",
+                               icon: "bolt.fill", tint: .blue)
                 }
-            } else {
-                Text("Install and keep track of your apps in either one.")
-                    .font(.body)
-                    .foregroundStyle(Color.primary.opacity(0.7))
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 12)
             }
         }
         .padding(.vertical, 10)
@@ -174,8 +185,8 @@ struct WhatsNewScreen: View {
         .frame(minWidth: 94)
     }
 
-    private func appearanceRow(_ title: LocalizedStringKey, subtitle: LocalizedStringKey,
-                               icon: String, tint: AppAccent) -> some View {
+    private func featureRow(_ title: LocalizedStringKey, subtitle: LocalizedStringKey,
+                            icon: String, tint: AppAccent) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 19, weight: .semibold))
