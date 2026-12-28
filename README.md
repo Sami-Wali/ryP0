@@ -145,7 +145,7 @@ https://raw.githubusercontent.com/Sami-Wali/ryP0-repository/main/repo.json
 ```
 
 ## Open Source
-```
+```text
 The ryP0 iOS source code is available in this repository. It requires Xcode with the iOS SDK.
 
 - Open `ryP0.xcodeproj` and select the `ryP0` scheme.
@@ -153,9 +153,9 @@ The ryP0 iOS source code is available in this repository. It requires Xcode with
 - See [Installer Protocol v1](docs/installer-protocol/README.md) to integrate a compatible installation provider.
 ```
 ### Contributing
-```
+```text
 Issues and pull requests are welcome. Please read the [contribution guide](CONTRIBUTING.md) before submitting changes.
 ```
 ### License
-```
+```text
 The ryP0 Client source code is licensed under the GNU General Public License, version 3 only (SPDX: GPL-3.0-only). See [LICENSE](LICENSE). Third-party artwork, trademarks, catalog content, and other assets remain subject to their respective rights and licenses.
