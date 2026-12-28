@@ -16,6 +16,19 @@ Open a [GitHub issue](https://github.com/Sami-Wali/ryP0/issues). For a bug, incl
 6. Commit with a descriptive message and open a pull request against `main`.
 7. Describe what changed, why, and how it was tested. Include screenshots for UI changes.
 
+## Repository layout
+
+| Location | What belongs here |
+| --- | --- |
+| [ryP0/App](ryP0/App/) | App entry point, feature screens, design system, models, and services |
+| [Shared](ryP0/Shared/) and [Widgets](ryP0/Widgets/) | Shared Live Activity types and the download widget |
+| [Resources](ryP0/Resources/) | App artwork, audio, localization, property lists, and entitlements |
+| [Tests](Tests/) | Tests grouped by feature and shared test support |
+| [docs](docs/) | Release notes and the [installer integration guide](docs/installer-protocol/README.md) |
+| [assets](assets/) | Public icons, screenshots, and theme previews |
+
+Keep published paths under `assets/` stable because external links may depend on them. For artwork bundled with the app, edit [Media.xcassets](ryP0/Resources/Media.xcassets/) or the [app icon](ryP0/Resources/ryP0.icon/).
+
 ## Local builds
 
 Open `ryP0.xcodeproj` in Xcode, or run:

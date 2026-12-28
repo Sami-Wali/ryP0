@@ -2288,9 +2288,12 @@
 			children = (
 				C1D021000000000000000001 /* Localizable.xcstrings */,
 				C1D021000000000000000002 /* InfoPlist.xcstrings */,
+				4F88ECC13074C73A0078EF06 /* Media.xcassets */,
+				4F88ECCE3079417E0078EF06 /* ryP0.icon */,
 				F1D86E8052561091D6C2AE26 /* Audio/DefaultMusic.mp3 */,
 			);
-			path = Resources;
+			name = Resources;
+			path = ryP0/Resources;
 			sourceTree = "<group>";
 		};
 		21E01EB2F5186A5DEE030E0E /* Downloads */ = {
@@ -2340,16 +2343,12 @@
 		2E0BE63E99F7D4BD8804329D /* PBXGroup */ = {
 			isa = PBXGroup;
 			children = (
-				8EBF28E35F2B40B4EE9AE07E /* Sources */,
+				8EBF28E35F2B40B4EE9AE07E /* App */,
 				F123AABB0000000000000018 /* Shared */,
 				F123AABB0000000000000019 /* Widgets */,
 				8F256CA5310127CB5F1B7561 /* Tests */,
 				1DFCEE3DD1BADEB7B25E1637 /* Resources */,
-				7DF60C14DBDC86DBC1F9587F /* tools */,
-				3C006CF869162E99091A3DD4 /* scripts */,
 				4D3D5CCD1C11B2F74D311DF2 /* docs */,
-				4F88ECC13074C73A0078EF06 /* Media.xcassets */,
-				4F88ECCE3079417E0078EF06 /* ryP0.icon */,
 				30D274A86BCC6381CE319BB1 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -2379,13 +2378,6 @@
 				C1D021000000000000000040 /* LocalizationTests.swift */,
 			);
 			path = Localization;
-			sourceTree = "<group>";
-		};
-		3C006CF869162E99091A3DD4 /* scripts */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = scripts;
 			sourceTree = "<group>";
 		};
 		3D0AE318D78C45ECC17D4345 /* Installation */ = {
@@ -2578,16 +2570,7 @@
 			path = Catalog;
 			sourceTree = "<group>";
 		};
-		7599FA4F3C03DB53FB0BBC47 /* App */ = {
-			isa = PBXGroup;
-			children = (
-				07329EEE3719DBC13EAF7360 /* AppTab.swift */,
-				2EC215F10B36070792CE1996 /* RootTabScreen.swift */,
-				D5606E2C4514683C0E26016B /* RyP0App.swift */,
-			);
-			path = App;
-			sourceTree = "<group>";
-		};
+
 		7621BF6E7F9DCDFD6F95AEE4 /* Aurora */ = {
 			isa = PBXGroup;
 			children = (
@@ -2603,13 +2586,6 @@
 				E68038941E172B0B60DB356C /* RequestAppScreen.swift */,
 			);
 			path = Requests;
-			sourceTree = "<group>";
-		};
-		7DF60C14DBDC86DBC1F9587F /* tools */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = tools;
 			sourceTree = "<group>";
 		};
 		7F0EA3B1C521B72E3424F4A0 /* Catalog */ = {
@@ -2688,16 +2664,19 @@
 			path = GitHub;
 			sourceTree = "<group>";
 		};
-		8EBF28E35F2B40B4EE9AE07E /* Sources */ = {
+		8EBF28E35F2B40B4EE9AE07E /* App */ = {
 			isa = PBXGroup;
 			children = (
-				7599FA4F3C03DB53FB0BBC47 /* App */,
+				07329EEE3719DBC13EAF7360 /* AppTab.swift */,
+				2EC215F10B36070792CE1996 /* RootTabScreen.swift */,
+				D5606E2C4514683C0E26016B /* RyP0App.swift */,
 				8284C754FFD4FBC6EC1B6701 /* Features */,
 				1D4655A2080D7A62C0905E94 /* DesignSystem */,
 				A086901D227E0CC9A7F3EF0D /* Models */,
 				5F2001FC76187F156D6EA128 /* Services */,
 			);
-			path = Sources;
+			name = App;
+			path = ryP0/App;
 			sourceTree = "<group>";
 		};
 		8F256CA5310127CB5F1B7561 /* Tests */ = {
@@ -2911,7 +2890,8 @@
 			children = (
 				61373E70BF05E846D7522FBC /* LiveActivities */,
 			);
-			path = Shared;
+			name = Shared;
+			path = ryP0/Shared;
 			sourceTree = "<group>";
 		};
 		F123AABB0000000000000019 /* Widgets */ = {
@@ -2919,7 +2899,8 @@
 			children = (
 				21E01EB2F5186A5DEE030E0E /* Downloads */,
 			);
-			path = Widgets;
+			name = Widgets;
+			path = ryP0/Widgets;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -3286,7 +3267,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = ryP0;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				INFOPLIST_FILE = Resources/PublicInfo.plist;
+				INFOPLIST_FILE = ryP0/Resources/PublicInfo.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ryP0;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -3483,7 +3464,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Resources/DownloadWidgetInfo.plist;
+				INFOPLIST_FILE = ryP0/Resources/DownloadWidgetInfo.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -3500,7 +3481,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Resources/DownloadWidgetInfo.plist;
+				INFOPLIST_FILE = ryP0/Resources/DownloadWidgetInfo.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -3517,7 +3498,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = ryP0;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				INFOPLIST_FILE = Resources/PublicInfo.plist;
+				INFOPLIST_FILE = ryP0/Resources/PublicInfo.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ryP0;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				LD_RUNPATH_SEARCH_PATHS = (
