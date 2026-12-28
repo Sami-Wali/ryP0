@@ -143,11 +143,11 @@
 ```text
 https://raw.githubusercontent.com/Sami-Wali/ryP0-repository/main/repo.json
 
----
+```
 
-## Open-source iOS client
-
-The ryP0 iOS client source code is available in this repository. It requires Xcode with the iOS SDK.
+## Open Source
+```
+The ryP0 iOS source code is available in this repository. It requires Xcode with the iOS SDK.
 
 - Open `ryP0.xcodeproj` and select the `ryP0` scheme.
 - Double-click `Build.command` to build an unsigned IPA, or run `./Build.command --simulator` for a simulator build.
