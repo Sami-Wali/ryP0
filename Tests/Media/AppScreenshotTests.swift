@@ -340,7 +340,7 @@ final class AppScreenshotTests: XCTestCase {
         let client = AppScreenshotClient(session: session, directory: try workspace())
         let source = try app(["githubURL": "https://github.com/owner/app", "iconURL": ""])
         let host = UIHostingController(rootView: NavigationStack { AppDetailsScreen(app: source, screenshotClient: client, descriptionClient: nil) }
-            .environmentObject(CatalogStore()).testAdminEnvironment())
+            .environmentObject(CatalogStore()))
         try await captureScreenshot(host, name: "github-only", scheme: .dark)
         XCTAssertEqual(readmeRequests, 1, "Discovery must run even though the gallery initially has no content")
         XCTAssertEqual(imageRequests, 1, "GitHub screenshots must be displayed inside details without a JSON screenshot list")
@@ -371,7 +371,7 @@ final class AppScreenshotTests: XCTestCase {
         let client = AppScreenshotClient(session: session, directory: try workspace())
         let source = try app(["name": "ryP0", "githubURL": "https://github.com/Sami-Wali/ryP0", "iconURL": ""])
         let host = UIHostingController(rootView: NavigationStack { AppDetailsScreen(app: source, screenshotClient: client, descriptionClient: nil) }
-            .environmentObject(CatalogStore()).testAdminEnvironment())
+            .environmentObject(CatalogStore()))
         try await captureScreenshot(host, name: "github-403-fallback", scheme: .dark)
         XCTAssertEqual(apiRequests, 1); XCTAssertEqual(publicRequests, 1)
         XCTAssertEqual(imageRequests, 1, "A blocked API must not prevent the gallery from displaying the public screenshot")
@@ -387,7 +387,7 @@ final class AppScreenshotTests: XCTestCase {
             Color.clear.navigationTitle("Apps").navigationBarTitleDisplayMode(.large)
                 .navigationDestination(for: String.self) { _ in AppDetailsScreen(app: source, descriptionClient: nil) }
         }
-            .environmentObject(catalog).testAdminEnvironment())
+            .environmentObject(catalog))
         host.view.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
         let previous = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows).first(where: \.isKeyWindow)
@@ -451,7 +451,7 @@ final class AppScreenshotTests: XCTestCase {
         for (label, theme, scheme) in [("dark", AppVisualTheme.standard, ColorScheme.dark),
                                        ("light", .standard, .light), ("classic", .ios3, .light)] {
             let host = UIHostingController(rootView: NavigationStack { AppDetailsScreen(app: source, screenshotClient: client, descriptionClient: nil) }
-                .environmentObject(CatalogStore()).testAdminEnvironment()
+                .environmentObject(CatalogStore())
                 .environment(\.appVisualTheme, theme).environment(\.colorScheme, scheme).tint(.teal))
             try await captureScreenshot(host, name: label, scheme: scheme)
         }

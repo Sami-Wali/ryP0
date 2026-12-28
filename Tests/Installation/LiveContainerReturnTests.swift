@@ -118,7 +118,7 @@ final class LiveContainerReturnTests: XCTestCase {
         for hosted in [false, true] {
             let session = LiveContainerSession(homePath: hosted ? "/private/var/mobile/host" : nil)
             let host = UIHostingController(rootView: AppsScreen(liveContainer: session)
-                .environmentObject(CatalogStore()).testAdminEnvironment()
+                .environmentObject(CatalogStore())
                 .environment(\.colorScheme, .dark).tint(AppAccent.teal.color))
             host.view.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
             let previous = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }

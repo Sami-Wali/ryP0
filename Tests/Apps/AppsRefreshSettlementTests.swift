@@ -133,7 +133,7 @@ final class AppsRefreshSettlementTests: XCTestCase {
         UserDefaults.standard.set(AppTab.apps.rawValue, forKey: "ryp0.selectedTab")
         defer { UserDefaults.standard.set(savedTab, forKey: "ryp0.selectedTab") }
         let host = UIHostingController(rootView: RootTabScreen()
-            .environmentObject(catalog).testAdminEnvironment()
+            .environmentObject(catalog)
             .defaultAppStorage(defaults).environment(\.scenePhase, .inactive))
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previous = scene.windows.first(where: \.isKeyWindow)

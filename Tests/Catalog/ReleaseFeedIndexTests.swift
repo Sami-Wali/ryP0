@@ -147,7 +147,7 @@ final class ReleaseFeedIndexTests: XCTestCase {
         XCTAssertEqual(entries.map(\.app.id), ["org.example.feed-0", "org.example.feed-0"])
         XCTAssertEqual(Set(entries.map(\.id)).count, 2)
         XCTAssertEqual(entries.compactMap { catalog.app(for: $0.id)?.app.latestVersion?.version }, ["first", "second"])
-        XCTAssertFalse(catalog.isEditingManagedCatalog)
+        XCTAssertTrue(catalog.isShowingMultipleSources)
 
         let restored = CatalogStore(client: loader, defaults: defaults)
         await restored.bootstrap()

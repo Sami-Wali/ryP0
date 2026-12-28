@@ -367,10 +367,6 @@
 			isa = PBXBuildFile;
 			fileRef = 353D936D65C47F38B1A13995 /* StreamingIPADownload.swift */;
 		};
-		6DFFC9C7EEEE716272D1D267 /* TestViewEnvironment.swift in Sources */ = {
-			isa = PBXBuildFile;
-			fileRef = D428DB307C1AA5378A4F1460 /* TestViewEnvironment.swift */;
-		};
 		6E5CB4F2C7C232E7744D3631 /* PS3RibbonGeometry.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = EEED70A93BCC69A665CFA95F /* PS3RibbonGeometry.swift */;
@@ -502,10 +498,6 @@
 		A123ABCD0000000000000004 /* AppScreenshotSection.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = A123ABCD0000000000000006 /* AppScreenshotSection.swift */;
-		};
-		A12AD0000000000000000002 /* AppBuild.swift in Sources */ = {
-			isa = PBXBuildFile;
-			fileRef = A12AD0000000000000000001 /* AppBuild.swift */;
 		};
 		A12AD0000000000000000005 /* SourceImportClient.swift in Sources */ = {
 			isa = PBXBuildFile;
@@ -1681,12 +1673,6 @@
 			path = AppScreenshotSection.swift;
 			sourceTree = "<group>";
 		};
-		A12AD0000000000000000001 /* AppBuild.swift */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = AppBuild.swift;
-			sourceTree = "<group>";
-		};
 		A12AD0000000000000000004 /* SourceImportClient.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -1974,12 +1960,6 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = IconImageCache.swift;
-			sourceTree = "<group>";
-		};
-		D428DB307C1AA5378A4F1460 /* TestViewEnvironment.swift */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = TestViewEnvironment.swift;
 			sourceTree = "<group>";
 		};
 		D5606E2C4514683C0E26016B /* RyP0App.swift */ = {
@@ -2601,7 +2581,6 @@
 		7599FA4F3C03DB53FB0BBC47 /* App */ = {
 			isa = PBXGroup;
 			children = (
-				A12AD0000000000000000001 /* AppBuild.swift */,
 				07329EEE3719DBC13EAF7360 /* AppTab.swift */,
 				2EC215F10B36070792CE1996 /* RootTabScreen.swift */,
 				D5606E2C4514683C0E26016B /* RyP0App.swift */,
@@ -2666,7 +2645,6 @@
 				B43633B08E78FAA8A38D3CF1 /* DownloadFixtures.swift */,
 				F64C6717D93515C0F6C33839 /* HTTPStubURLProtocol.swift */,
 				693F3026094BC08C22B15AC9 /* LibraryFeatureTests.swift */,
-				D428DB307C1AA5378A4F1460 /* TestViewEnvironment.swift */,
 			);
 			path = Support;
 			sourceTree = "<group>";
@@ -3116,7 +3094,6 @@
 				6DC71830671848AE3D059AED /* DownloadFixtures.swift in Sources */,
 				60B62C8B656E6C32C003B8DC /* HTTPStubURLProtocol.swift in Sources */,
 				BD2EE9833CBAB796F0643ECB /* LibraryFeatureTests.swift in Sources */,
-				6DFFC9C7EEEE716272D1D267 /* TestViewEnvironment.swift in Sources */,
 				7E3E06A67CDFFF10C974F8D3 /* InstalledAppUpdateTests.swift in Sources */,
 				DAF80E0ABC564386537F87BC /* InstalledAppsStoreTests.swift in Sources */,
 				021495BFC927E3330F3A1990 /* PatchNotesMarkdownTests.swift in Sources */,
@@ -3131,7 +3108,6 @@
 				F123AABB0000000000000005 /* DownloadActivityAttributes.swift in Sources */,
 				F123AABB0000000000000009 /* DownloadActivityCard.swift in Sources */,
 				A273D1968A98C663DA9AAA5C /* DownloadPhase.swift in Sources */,
-				A12AD0000000000000000002 /* AppBuild.swift in Sources */,
 				CD8E35B2CBDEA0ED0F20CD3B /* AppTab.swift in Sources */,
 				E025DE5E0A41A88B00F2CFDD /* RootTabScreen.swift in Sources */,
 				A6AA6030474F7B11D33620A9 /* RyP0App.swift in Sources */,

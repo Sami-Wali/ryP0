@@ -246,7 +246,7 @@ final class ScrollingPerformanceTests: XCTestCase {
         for scheme: ColorScheme in [.light, .dark] {
             for width: CGFloat in [320, 353, 393] {
                 let host = UIHostingController(rootView: CatalogAppCard(app: app, index: 0, onOpen: {}, iconCache: cache)
-                    .environmentObject(CatalogStore()).testAdminEnvironment()
+                    .environmentObject(CatalogStore())
                     .environment(\.colorScheme, scheme))
                 let size = host.sizeThatFits(in: CGSize(width: width, height: 1000))
                 XCTAssertEqual(size.width, width, accuracy: 0.5)

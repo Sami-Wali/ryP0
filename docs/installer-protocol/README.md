@@ -15,7 +15,7 @@ This protocol allows cooperating third-party containers and signing apps to appe
 ryp0://installer-register?v=1&id=com.example.installer&name=Example%20Installer&formats=ipa
 ```
 
-Use `ryp0-admin://` for the separate Admin variant. Query item values must be percent encoded by URLComponents. The four exact fields are:
+Query item values must be percent encoded by URLComponents. The four exact fields are:
 
 | Field | Value |
 | --- | --- |

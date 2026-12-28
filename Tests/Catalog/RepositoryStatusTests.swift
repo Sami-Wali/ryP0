@@ -28,7 +28,7 @@ final class RepositoryStatusTests: XCTestCase {
         let host = UIHostingController(
             rootView: AppsScreen(liveContainer: LiveContainerSession(homePath: nil))
                 .environmentObject(catalog)
-                .testAdminEnvironment()
+
                 .environment(\.appVisualTheme, .aurora)
                 .preferredColorScheme(.dark)
         )

@@ -120,7 +120,7 @@ final class CatalogRefreshTests: XCTestCase {
             let catalog = store(loader)
             await catalog.refreshAndWait()
             let host = UIHostingController(rootView: AppsScreen(liveContainer: LiveContainerSession(homePath: nil))
-                .environmentObject(catalog).testAdminEnvironment()
+                .environmentObject(catalog)
                 .environment(\.appVisualTheme, theme).preferredColorScheme(theme == .ios3 ? .light : .dark))
             let previous = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
                 .flatMap(\.windows).first(where: \.isKeyWindow)
@@ -236,7 +236,7 @@ final class CatalogRefreshTests: XCTestCase {
             let catalog = store(loader)
             await catalog.refreshAndWait()
             let host = UIHostingController(rootView: AppsScreen(liveContainer: LiveContainerSession(homePath: nil))
-                .environmentObject(catalog).testAdminEnvironment()
+                .environmentObject(catalog)
                 .environment(\.appVisualTheme, theme).preferredColorScheme(theme == .ios3 ? .light : .dark))
             let previous = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
                 .flatMap(\.windows).first(where: \.isKeyWindow)

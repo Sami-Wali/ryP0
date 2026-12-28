@@ -28,7 +28,7 @@ final class DownloadMenuStabilityTests: XCTestCase {
             await catalog.bootstrap()
             let host = UIHostingController(rootView: RootTabScreen(initialTab: .settings,
                     installedApps: containers, downloads: downloads)
-                .environmentObject(catalog).testAdminEnvironment()
+                .environmentObject(catalog)
                 .defaultAppStorage(defaults).environment(\.scenePhase, .active))
             let previous = scene.windows.first(where: \.isKeyWindow)
             let window = UIWindow(windowScene: scene)

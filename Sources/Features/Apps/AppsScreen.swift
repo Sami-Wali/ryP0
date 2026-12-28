@@ -19,13 +19,9 @@ struct AppsScreen: View {
     @State private var selectedPortSection: PortDistribution = .readyIPA
     @State private var searchText = ""
     @State private var favoritesOnly = false
-    @State private var editMode = EditMode.inactive
     @State private var showingSources = false
     @State private var showingSourceSelection = false
     @State private var navigationPath: [CatalogAppID] = []
-    @State private var orderedIDs: [String] = []
-    @State private var isReordering = false
-    @State private var reorderError: String?
     @State private var liveContainerError: String?
     @State private var isReturningToContainer = false
     private let liveContainer: LiveContainerSession
@@ -53,13 +49,6 @@ struct AppsScreen: View {
     }
 
     private var displayedApps: [CatalogAppEntry] {
-        if selectedCategory == nil && isReordering && catalog.isEditingManagedCatalog, let index = catalog.browseIndex {
-            let source = catalog.activeSource
-            return orderedIDs.compactMap { id in
-                guard let app = index.appsByID[id] else { return nil }
-                return CatalogAppEntry(app: app, source: source, index: index.indices[id] ?? 0)
-            }
-        }
         let entries = catalog.appEntries(in: selectedCategory, matching: searchText)
         let isPorts = isPortsCategory
         guard isPorts || favoritesOnly else { return entries }
@@ -67,10 +56,6 @@ struct AppsScreen: View {
             (!isPorts || $0.app.portSection == selectedPortSection) &&
             (!favoritesOnly || favorites.contains($0.app.id, source: $0.source.url))
         }
-    }
-
-    private var canReorder: Bool {
-        false
     }
 
     // MARK: - View
@@ -165,7 +150,7 @@ struct AppsScreen: View {
                         Image(systemName: favoritesOnly ? "heart.fill" : "heart")
                             .modifier(AppToolbarLabel())
                     }
-                    .disabled(isReordering)
+
                     .accessibilityLabel(favoritesOnly ? "Show all apps" : "Show favorites only")
                     .accessibilityValue(favoritesOnly ? "Favorites only" : "All apps")
                     .accessibilityAddTraits(favoritesOnly ? .isSelected : [])
@@ -217,11 +202,6 @@ struct AppsScreen: View {
                 SourceSelectionScreen(selectedIDs: Set(catalog.selectedSourceIDs))
             }
 
-            .onChange(
-                of: catalog.browseIndex?.appIDs
-            ) { _, ids in
-                orderedIDs = ids ?? []
-            }
 
             .alert(Text(verbatim: liveContainer.containerName), isPresented: Binding(
                 get: { liveContainerError != nil },
@@ -232,30 +212,7 @@ struct AppsScreen: View {
                 Text(liveContainerError ?? "")
             }
 
-            .alert(
-                "Could Not Reorder Apps",
-                isPresented: Binding(
-                    get: {
-                        reorderError != nil
-                    },
-                    set: {
-                        if !$0 {
-                            reorderError = nil
-                        }
-                    }
-                )
-            ) {
-                Button("OK") {
-                    reorderError = nil
-                }
-
-            } message: {
-                Text(
-                    reorderError ?? ""
-                )
-            }
         }
-        .environment(\.editMode, $editMode)
         .onAppear { catalog.refreshIfNeeded() }
         .onDisappear { refreshSettlement.cancel() }
         .onChange(of: navigationPath.isEmpty) { _, isRoot in
@@ -263,7 +220,6 @@ struct AppsScreen: View {
         }
         .onChange(of: catalog.selectedSourceIDs) { _, _ in
             refreshSettlement.cancel()
-            editMode = .inactive
             selectedCategory = nil
             selectedPortSection = .readyIPA
             navigationPath.removeAll()
@@ -317,7 +273,7 @@ struct AppsScreen: View {
                 Button { toggleFavorites() } label: {
                     compactToolbarIcon(favoritesOnly ? "heart.fill" : "heart")
                 }
-                .disabled(isReordering)
+
                 .accessibilityLabel(favoritesOnly ? "Show all apps" : "Show favorites only")
                 .accessibilityValue(favoritesOnly ? "Favorites only" : "All apps")
                 .accessibilityAddTraits(favoritesOnly ? .isSelected : [])
@@ -363,7 +319,6 @@ struct AppsScreen: View {
     }
 
     private func toggleFavorites() {
-        editMode = .inactive
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
             favoritesOnly.toggle()
         }
@@ -402,7 +357,6 @@ struct AppsScreen: View {
     private var catalogContent: some View {
         let visibleApps = displayedApps
         // One native list owns both large-title scrolling and pull to refresh.
-        // Admin's move handles use the same container instead of replacing it.
         List {
             catalogHeader(count: visibleApps.count)
                 .background { AppsRefreshScrollAnchor(settlement: refreshSettlement) }
@@ -415,7 +369,6 @@ struct AppsScreen: View {
                     .listRowSeparator(.hidden)
             }
             appRows(visibleApps)
-                .onMove(perform: canReorder ? moveApps : nil)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
@@ -500,14 +453,6 @@ struct AppsScreen: View {
                 text: searchText.isEmpty ? (selectedCategory ?? String(localized: "Apps")) : searchText
             )
         }
-    }
-
-    // MARK: - Reorder
-
-    private func moveApps(
-        from source: IndexSet,
-        to destination: Int
-    ) {
     }
 
     // MARK: - Search

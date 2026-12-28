@@ -41,7 +41,7 @@ final class RequestToolbarThemeTests: XCTestCase {
             let catalog = CatalogStore(client: CatalogFixtureLoader(cached: nil, fresh: data), defaults: defaults)
             await catalog.refreshAndWait()
             let host = UIHostingController(rootView: RequestAppScreen()
-                .environmentObject(catalog).testAdminEnvironment()
+                .environmentObject(catalog)
                 .environment(\.appVisualTheme, appearance.visualTheme)
                 .preferredColorScheme(appearance.colorScheme)
                 .defaultAppStorage(defaults).tint(appearance.visualTheme.accent(.blue).color))

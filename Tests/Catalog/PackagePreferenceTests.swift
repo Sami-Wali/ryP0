@@ -143,7 +143,7 @@ final class PackagePreferenceTests: XCTestCase {
             .environmentObject(CatalogStore())
             .defaultAppStorage(defaults)
             .environment(\.appVisualTheme, .standard)
-            .testAdminEnvironment()
+
         let host = UIHostingController(rootView: content)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = host

@@ -49,7 +49,7 @@ final class InstallerAvailabilityTests: XCTestCase {
                                                  containers: containers, defaults: defaults, canOpen: { _ in false })
         let registry = RegisteredInstallerStore(defaults: defaults)
         let view = CatalogAppCard(app: app, index: 0, onOpen: {}, installerAvailability: availability, registeredInstallerStore: registry)
-            .padding().environmentObject(catalog).testAdminEnvironment().defaultAppStorage(defaults)
+            .padding().environmentObject(catalog).defaultAppStorage(defaults)
         let host = UIHostingController(rootView: view)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previous = scene.windows.first(where: \.isKeyWindow)
@@ -107,7 +107,7 @@ final class InstallerAvailabilityTests: XCTestCase {
         let after = try await menuTitles(in: host)
         XCTAssertEqual(after.filter { $0 == LocalIPAInstaller.zContainer.title }.count, 1)
         let details = UIHostingController(rootView: AppDetailsScreen(app: app, descriptionClient: nil,
-            installerAvailability: availability, registeredInstallerStore: registry).environmentObject(catalog).testAdminEnvironment().defaultAppStorage(defaults))
+            installerAvailability: availability, registeredInstallerStore: registry).environmentObject(catalog).defaultAppStorage(defaults))
         window.rootViewController = details
         let detailActions = try await menuTitles(in: details)
         XCTAssertTrue(detailActions.contains(String(localized: "Install in \("Alpha")")))

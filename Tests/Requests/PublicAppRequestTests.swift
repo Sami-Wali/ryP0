@@ -416,7 +416,7 @@ final class PublicAppRequestTests: XCTestCase {
     }
 
     func testPublicBuildIdentityCannotEnableAdministration() {
-        XCTAssertFalse(AppBuild.isAdmin)
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "RyP0BuildVariant") as? String, "public")
         XCTAssertNil(Bundle.main.url(forResource: "AdminSecrets", withExtension: "plist"))
     }
 }

@@ -33,7 +33,7 @@ extension LibraryFeatureTests {
                 for useRootTabs in [true, false] {
                     let screen = useRootTabs ? AnyView(RootTabScreen()) : AnyView(AppsScreen().tint(.blue))
                     let host = UIHostingController(rootView: screen
-                        .environmentObject(catalog).testAdminEnvironment()
+                        .environmentObject(catalog)
                         .defaultAppStorage(restoredDefaults).preferredColorScheme(appearance.colorScheme))
                     host.view.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
                     let window = UIWindow(frame: host.view.frame)
@@ -138,7 +138,7 @@ extension LibraryFeatureTests {
             var heights: [CGFloat] = []
             for textSize: DynamicTypeSize in [.large, .accessibility3] {
                 let host = UIHostingController(rootView: CatalogAppCard(app: app, index: 0, onOpen: {})
-                    .environmentObject(catalog).testAdminEnvironment()
+                    .environmentObject(catalog)
                     .environment(\.appVisualTheme, .ios3).environment(\.dynamicTypeSize, textSize))
                 let size = host.sizeThatFits(in: CGSize(width: width, height: 2_000))
                 XCTAssertLessThanOrEqual(size.width, width + 0.5)
@@ -152,10 +152,10 @@ extension LibraryFeatureTests {
         screens.append(("details", AnyView(NavigationStack { AppDetailsScreen(app: app, descriptionClient: nil) }
             .safeAreaInset(edge: .bottom, spacing: 0) { ClassicTabBar(selection: .constant(.apps)) })))
         for (name, screen) in screens {
-            let themedScreen = name == "details" || name == "admin-import"
+            let themedScreen = name == "details"
                 ? AnyView(screen.preferredColorScheme(.light)) : screen
             let host = UIHostingController(rootView: themedScreen
-                .environmentObject(catalog).testAdminEnvironment()
+                .environmentObject(catalog)
                 .environment(\.appVisualTheme, .ios3)
                 .background { ThemePreferenceWriter(changes: appearanceChanges) }
                 .defaultAppStorage(defaults).tint(AppAccent.blue.color))
@@ -269,7 +269,7 @@ extension LibraryFeatureTests {
                 }
                 for (name, screen) in screens {
                     let host = UIHostingController(rootView: screen
-                        .environmentObject(catalog).testAdminEnvironment()
+                        .environmentObject(catalog)
                         .environment(\.dynamicTypeSize, textSize)
                         .defaultAppStorage(defaults))
                     host.view.frame = CGRect(x: 0, y: 0, width: width, height: 852)
@@ -344,7 +344,7 @@ extension LibraryFeatureTests {
                 for theme: AppVisualTheme in [.standard, .aurora] {
                     let host = UIHostingController(rootView:
                         CatalogAppCard(app: app, index: 0, onOpen: {})
-                            .environmentObject(catalog).testAdminEnvironment()
+                            .environmentObject(catalog)
                             .environment(\.appVisualTheme, theme)
                             .environment(\.dynamicTypeSize, textSize)
                             .defaultAppStorage(defaults))
@@ -365,7 +365,7 @@ extension LibraryFeatureTests {
         ]
         for (name, screen) in screens {
             let host = UIHostingController(rootView: screen
-                .environmentObject(catalog).testAdminEnvironment()
+                .environmentObject(catalog)
                 .environment(\.appVisualTheme, .aurora)
                 .environment(\.colorScheme, .dark).preferredColorScheme(.dark)
                 .defaultAppStorage(defaults).tint(AppAccent.teal.color))

@@ -9,9 +9,9 @@ enum RyP0ProviderIntegration {
     static let displayName = "Example Installer"
     static let supportedFormats: Set<String> = ["ipa"]
 
-    static func registrationURL(admin: Bool = false) -> URL? {
+    static func registrationURL() -> URL? {
         var c = URLComponents()
-        c.scheme = admin ? "ryp0-admin" : "ryp0"
+        c.scheme = "ryp0"
         c.host = "installer-register"
         c.queryItems = [
             .init(name: "v", value: "1"),
@@ -23,15 +23,15 @@ enum RyP0ProviderIntegration {
     }
 
     /// Call from a user-visible "Connect to ryP0" button.
-    @MainActor static func connect(admin: Bool = false) async -> Bool {
-        guard let url = registrationURL(admin: admin) else { return false }
+    @MainActor static func connect() async -> Bool {
+        guard let url = registrationURL() else { return false }
         return await UIApplication.shared.open(url)
     }
 
     /// Containers can supply this dictionary through their own supported guest
     /// launch mechanism. It is not an API for setting another app's environment.
-    static func guestEnvironment(admin: Bool = false) -> [String: String] {
-        guard let url = registrationURL(admin: admin) else { return [:] }
+    static func guestEnvironment() -> [String: String] {
+        guard let url = registrationURL() else { return [:] }
         return ["RYP0_INSTALLER_REGISTRATION_URL": url.absoluteString]
     }
 

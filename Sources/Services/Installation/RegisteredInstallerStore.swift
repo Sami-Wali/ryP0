@@ -92,9 +92,7 @@ final class InstallerRegistrationRouter {
 
     private var scheme: String {
         if let schemeOverride { return schemeOverride }
-        let types = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]] ?? []
-        let schemes = types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
-        return schemes.first { $0 == "ryp0" || $0 == "ryp0-admin" } ?? "ryp0"
+        return "ryp0"
     }
 
     @discardableResult

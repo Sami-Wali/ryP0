@@ -33,7 +33,7 @@ final class NativeUpdatesBadgeTests: XCTestCase {
                 zContainer: InstalledAppsStore(container: .zContainer, client: loader, defaults: defaults, hostedRoots: []),
                 onDevice: InstalledAppsStore(container: .onDevice, client: loader, defaults: defaults, deviceAccess: { false }))
             let host = UIHostingController(rootView: RootTabScreen(initialTab: selection, installedApps: containers)
-                .environmentObject(catalog).testAdminEnvironment()
+                .environmentObject(catalog)
                 .defaultAppStorage(defaults)
                 .environment(\.scenePhase, .inactive))
             let previous = scene.windows.first(where: \.isKeyWindow)

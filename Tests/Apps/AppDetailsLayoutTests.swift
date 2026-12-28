@@ -34,7 +34,7 @@ final class AppDetailsLayoutTests: XCTestCase {
         let previous = scene.windows.first(where: \.isKeyWindow)
         let host = UIHostingController(rootView: NavigationStack {
             AppDetailsScreen(app: app, screenshotClient: AppScreenshotClient(session: session), descriptionClient: nil)
-        }.environmentObject(catalog).testAdminEnvironment()
+        }.environmentObject(catalog)
             .environment(\.openURL, opener).environment(\.appTabIsActive, false)
             .environment(\.scenePhase, .inactive).defaultAppStorage(defaults))
         let window = UIWindow(windowScene: scene)
@@ -86,7 +86,7 @@ final class AppDetailsLayoutTests: XCTestCase {
         let previous = scene.windows.first(where: \.isKeyWindow)
         let host = UIHostingController(rootView: NavigationStack {
             AppDetailsScreen(app: app, screenshotClient: AppScreenshotClient(session: session), descriptionClient: nil)
-        }.environmentObject(catalog).testAdminEnvironment()
+        }.environmentObject(catalog)
             .environment(\.appTabIsActive, false).environment(\.scenePhase, .inactive)
             .defaultAppStorage(defaults))
         let window = UIWindow(windowScene: scene)
@@ -158,7 +158,7 @@ final class AppDetailsLayoutTests: XCTestCase {
         let host = UIHostingController(rootView: NavigationStack {
             AppDetailsScreen(app: app, screenshotClient: AppScreenshotClient(session: session), descriptionClient: nil)
         }
-            .environmentObject(catalog).testAdminEnvironment()
+            .environmentObject(catalog)
             .environment(\.appTabIsActive, false)
             .environment(\.scenePhase, .inactive)
             .defaultAppStorage(defaults))
@@ -270,7 +270,7 @@ final class AppDetailsLayoutTests: XCTestCase {
             let host = UIHostingController(rootView: NavigationStack {
                 AppDetailsScreen(app: app, screenshotClient: screenshots, descriptionClient: nil)
             }
-                .environmentObject(catalog).testAdminEnvironment()
+                .environmentObject(catalog)
                 .environment(\.appVisualTheme, appearance.visualTheme)
                 .environment(\.dynamicTypeSize, textSize)
                 .environment(\.appTabIsActive, false)

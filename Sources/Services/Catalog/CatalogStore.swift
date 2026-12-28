@@ -66,8 +66,6 @@ final class CatalogStore: ObservableObject {
 
     var isShowingMultipleSources: Bool { selectedSourceIDs.count > 1 }
 
-    var isEditingManagedCatalog: Bool { !isShowingMultipleSources && activeSource.isManagedCatalog }
-
     var hasVisibleCatalog: Bool { selectedSourceIDs.contains { sourceStates[$0]?.snapshot != nil } }
 
     var visibleCategories: [String] {
@@ -139,12 +137,6 @@ final class CatalogStore: ObservableObject {
         catch { failures.append(String(localized: "Catalog: \(error.localizedDescription)")) }
         do { try await IconImageCache.shared.clearCache() }
         catch { failures.append(String(localized: "Images: \(error.localizedDescription)")) }
-        // Remove a legacy gallery cache without including its administrative client.
-        do {
-            try CacheFiles.removeIfPresent(at: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("ryp0-icon-gallery.json"))
-        }
-        catch { failures.append(String(localized: "Icon gallery: \(error.localizedDescription)")) }
         do { try await GitHubReleaseClient.shared.clearCache() }
         catch { failures.append(String(localized: "Release history: \(error.localizedDescription)")) }
         do { try await AppScreenshotClient.shared.clearCache() }

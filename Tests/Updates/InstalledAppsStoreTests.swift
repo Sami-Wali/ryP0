@@ -326,7 +326,7 @@ final class InstalledAppsStoreTests: XCTestCase {
         func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap { descendants($0) } }
         for size in [DynamicTypeSize.large, .accessibility3] {
             let host = UIHostingController(rootView: SettingsScreen().environmentObject(catalog)
-                .defaultAppStorage(defaults).dynamicTypeSize(size).testAdminEnvironment())
+                .defaultAppStorage(defaults).dynamicTypeSize(size))
             let window = UIWindow(windowScene: scene)
             window.frame = CGRect(x: 0, y: 0, width: 320, height: 852)
             window.rootViewController = host

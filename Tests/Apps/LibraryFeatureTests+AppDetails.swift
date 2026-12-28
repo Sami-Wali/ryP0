@@ -16,7 +16,7 @@ extension LibraryFeatureTests {
         let app = try JSONDecoder().decode(RepositoryApp.self, from: json)
         for scheme: ColorScheme in [.light, .dark] {
             let host = UIHostingController(rootView: NavigationStack { AppDetailsScreen(app: app, descriptionClient: nil) }
-                .environmentObject(CatalogStore()).testAdminEnvironment()
+                .environmentObject(CatalogStore())
                 .environment(\.colorScheme, scheme).environment(\.dynamicTypeSize, .large).tint(AppAccent.teal.color))
             host.view.frame = CGRect(x: 0, y: 0, width: 393, height: 1000)
             let previous = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
