@@ -5,7 +5,9 @@ import UIKit
 
 /// Compact actions placed beside the source text field in the same form row.
 struct SourceLinkButtons: View {
+    @Environment(\.appVisualTheme) private var theme
     @Binding var text: String
+    var usesGlass = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -34,7 +36,17 @@ struct SourceLinkButtons: View {
         .fixedSize()
     }
 
+    @ViewBuilder private func surface(_ icon: some View) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 8)
+        if #available(iOS 26.0, *), usesGlass, theme != .ios3 {
+            icon.glassEffect(.regular.interactive(), in: shape)
+        } else {
+            icon.background(Color(uiColor: .tertiarySystemFill), in: shape)
+        }
+    }
+
     private func actionIcon(_ symbol: String, enabled: Bool = true) -> some View {
+        surface(
         Image(systemName: symbol)
             .resizable()
             .scaledToFit()
@@ -42,7 +54,7 @@ struct SourceLinkButtons: View {
             .frame(width: 13, height: 13)
             .foregroundStyle(Color.secondary.opacity(enabled ? 1 : 0.4))
             .frame(width: 28, height: 28)
-            .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8))
+        )
             .frame(width: 40, height: 44)
             .contentShape(Rectangle())
     }

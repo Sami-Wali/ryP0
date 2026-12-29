@@ -226,7 +226,7 @@ struct RequestAppScreen: View {
                     .font(.system(size: 36, weight: .bold))
                     .foregroundStyle(controlColor)
                     .frame(width: 84, height: 84)
-                    .modifier(RequestSelectionSurface(color: controlColor, selected: true,
+                    .modifier(RequestSelectionSurface(color: controlColor, selected: true, interactive: false,
                                                       shape: RoundedRectangle(cornerRadius: 20, style: .continuous)))
                     .frame(height: 168)
                     .background { OnboardingRingsView(tintColor: controlColor).scaleEffect(0.75) }
@@ -261,7 +261,7 @@ struct RequestAppScreen: View {
                     .submitLabel(.done)
                     .focused($focusedField, equals: .source)
                     .accessibilityIdentifier("request.source")
-                SourceLinkButtons(text: Binding(get: { draft.sourceURL }, set: changeSource))
+                SourceLinkButtons(text: Binding(get: { draft.sourceURL }, set: changeSource), usesGlass: true)
             }
             .modifier(SourceLinkRowLayout())
             if hasLink {
@@ -311,6 +311,7 @@ struct RequestAppScreen: View {
                 .accessibilityIdentifier("request.method.\(method.rawValue)")
             }
         }
+        .modifier(RequestGlassGroup())
         .padding(.vertical, 4)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Request from")
@@ -368,6 +369,7 @@ struct RequestAppScreen: View {
                             categoryChip(category).id(category)
                         }
                     }
+                    .modifier(RequestGlassGroup())
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
                 }
@@ -512,6 +514,11 @@ struct RequestAppScreen: View {
     }
 
     private var sourceError: String {
+        // An unrecognized link starts as GitHub; ask for its type instead of rejecting it.
+        if draft.method == .github, let host = CatalogClient.secureURL(draft.sourceURL)?.host?.lowercased(),
+           !["github.com", "www.github.com"].contains(host) {
+            return String(localized: "Choose the type of this link above.")
+        }
         do { _ = try AppRequestSubmission.normalizedSource(draft.sourceURL, method: draft.method); return "" }
         catch { return error.localizedDescription }
     }
@@ -636,16 +643,37 @@ struct RequestAppScreen: View {
 
 // MARK: - Request Control Styles
 
-/// A soft wash and outline mark the selection without a heavy block of color.
+/// Interactive glass, tinted when selected. Older systems and the classic theme
+/// keep a soft wash with the same outline.
 private struct RequestSelectionSurface<Surface: InsettableShape>: ViewModifier {
+    @Environment(\.appVisualTheme) private var theme
     let color: Color
     let selected: Bool
+    var interactive = true
     let shape: Surface
 
-    func body(content: Content) -> some View {
-        content
-            .background(selected ? AnyShapeStyle(color.opacity(0.18)) : AnyShapeStyle(Color(uiColor: .quaternarySystemFill)), in: shape)
-            .overlay { shape.strokeBorder(color.opacity(selected ? 0.65 : 0), lineWidth: 1.5) }
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), theme != .ios3 {
+            content
+                .glassEffect(.regular.tint(selected ? color.opacity(0.35) : nil).interactive(interactive), in: shape)
+                .overlay { outline }
+        } else {
+            content
+                .background(selected ? AnyShapeStyle(color.opacity(0.18)) : AnyShapeStyle(Color(uiColor: .quaternarySystemFill)), in: shape)
+                .overlay { outline }
+        }
+    }
+
+    private var outline: some View {
+        shape.strokeBorder(color.opacity(selected ? 0.55 : 0), lineWidth: 1).allowsHitTesting(false)
+    }
+}
+
+/// Renders neighboring glass together, which is cheaper and keeps edges consistent.
+private struct RequestGlassGroup: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) { GlassEffectContainer(spacing: 0) { content } }
+        else { content }
     }
 }
 

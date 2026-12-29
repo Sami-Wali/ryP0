@@ -3378,6 +3378,29 @@
         }
       }
     },
+    "Choose the type of this link above." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر نوع هذا الرابط من الأعلى."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the type of this link above."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上からこのリンクの種類を選択してください。"
+          }
+        }
+      }
+    },
     "Choose TIPA by default when both IPA and TIPA are available." : {
       "extractionState" : "manual",
       "localizations" : {
