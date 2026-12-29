@@ -24,7 +24,7 @@ struct DeviceTrackingSettingsScreen: View {
             .modifier(AppThemedRows())
 
             Section {
-                Button {
+                appButton {
                     Task { await store.refresh(sources: catalog.sources) }
                 } label: {
                     HStack {

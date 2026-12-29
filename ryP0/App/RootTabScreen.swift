@@ -31,7 +31,13 @@ struct RootTabScreen: View {
     private var selectedAccent: AppAccent {
         selectedAppearance.visualTheme.accent(AppAccent(rawValue: accent) ?? .blue)
     }
-    private var isClassic: Bool { selectedAppearance.visualTheme == .ios3 }
+    // Replacing TabView with the classic shell destroys its navigation stack.
+    // Keep the current shell until the user leaves Appearance.
+    @State private var appearanceUsesClassicTabs: Bool?
+    private var isClassic: Bool {
+        if selectedTab == .settings, let appearanceUsesClassicTabs { return appearanceUsesClassicTabs }
+        return selectedAppearance == .ios3
+    }
     private var themeShouldAnimate: Bool {
         selectedAppearance == .ps3 && scenePhase == .active && !reduceMotion
     }
@@ -80,9 +86,16 @@ struct RootTabScreen: View {
         return false
     }
 
+    private var nativeSelection: Binding<AppTab> {
+        Binding(get: { selectedTab }, set: { tab in
+            if selectedTab != tab { ButtonSound.play(.navigate) }
+            selectedTab = tab
+        })
+    }
+
     @ViewBuilder private var nativeTabs: some View {
         if #available(iOS 26.0, *), usesModernIPadTabs {
-            TabView(selection: $selectedTab) {
+            TabView(selection: nativeSelection) {
                 ForEach(AppTab.allCases) { tab in
                     Tab(value: tab) {
                         nativeContent(tab)
@@ -100,7 +113,7 @@ struct RootTabScreen: View {
     }
 
     private var legacyNativeTabs: some View {
-        TabView(selection: $selectedTab) {
+        TabView(selection: nativeSelection) {
             nativeContent(.apps)
                 .environment(\.appTabIsActive, selectedTab == .apps)
                 .tabItem { Image(systemName: "square.stack.3d.up").accessibilityLabel(AppTab.apps.title(for: locale)) }
@@ -141,7 +154,10 @@ struct RootTabScreen: View {
         case .addApp:
             RequestAppScreen()
         case .downloads: DownloadsScreen(downloads: downloads, openApps: { selectedTab = .apps })
-        case .settings: SettingsScreen()
+        case .settings:
+            SettingsScreen(onAppearanceVisibility: { visible in
+                appearanceUsesClassicTabs = visible ? isClassic : nil
+            })
         }
     }
 
@@ -260,6 +276,7 @@ struct RootTabScreen: View {
         .background { CatalogRefreshDriver(installedApps: installedApps) }
         .onChange(of: selectedTab) { _, tab in
             UserDefaults.standard.set(tab.rawValue, forKey: "ryp0.selectedTab")
+            if tab != .settings { appearanceUsesClassicTabs = nil }
             if isClassic && !visitedTabs.contains(tab) { visitedTabs.insert(tab) }
         }
         .onChange(of: configuredContainer) { _, _ in InstallerAvailability.shared.refresh() }

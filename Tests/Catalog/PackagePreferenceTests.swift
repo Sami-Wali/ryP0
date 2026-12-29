@@ -11,12 +11,52 @@ final class PackagePreferenceTests: XCTestCase {
                    ipaBundleIdentifier: bundle, sourceAppName: "Example")
     }
 
-    private func app(_ versions: [AppVersion], project: Bool = false) -> RepositoryApp {
+    private func app(_ versions: [AppVersion], project: Bool = false, category: String? = nil) -> RepositoryApp {
         RepositoryApp(name: "Example", bundleIdentifier: "org.example.app", developerName: "Developer",
                       subtitle: nil, localizedDescription: nil, iconURL: "https://example.com/icon.png",
-                      tintColor: nil, category: nil, updatePolicy: nil, githubURL: "https://github.com/example/app",
+                      tintColor: nil, category: category, updatePolicy: nil, githubURL: "https://github.com/example/app",
                       screenshots: nil, screenshotURLs: nil, automation: nil, importSource: nil,
                       status: nil, versions: versions, appPermissions: nil, githubProjectCard: project)
+    }
+
+    func testTIPABadgeDoesNotDependOnPreferredPackage() {
+        let ipa = version(.ipa)
+        let tipa = version(.tipa, number: "1")
+        XCTAssertFalse(CatalogCardData(app: app([]), index: 0).hasTIPA)
+        XCTAssertFalse(CatalogCardData(app: app([ipa]), index: 0).hasTIPA)
+        XCTAssertTrue(CatalogCardData(app: app([tipa]), index: 0).hasTIPA)
+        XCTAssertTrue(CatalogCardData(app: app([ipa, tipa], project: true), index: 0).hasTIPA)
+    }
+
+    @MainActor func testTIPABadgeFitsCompactCard() async throws {
+        XCTAssertNotNil(MenuIcons.trollStore)
+        let entry = app([version(.ipa), version(.tipa)], category: "Exploit")
+        let card = CatalogAppCard(app: entry, index: 0, onOpen: {})
+            .environmentObject(CatalogStore())
+            .tint(.mint)
+            .frame(width: 320)
+        // A hosted window renders the native install menu alongside the badge.
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let host = UIHostingController(rootView: card)
+        host.safeAreaRegions = []
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; previous?.makeKeyAndVisible() }
+        try await Task.sleep(for: .milliseconds(350))
+        let size = host.sizeThatFits(in: CGSize(width: 320, height: 200))
+        let image = UIGraphicsImageRenderer(size: size).image { _ in
+            let bounds = host.view.bounds
+            host.view.drawHierarchy(in: bounds.offsetBy(dx: (size.width - bounds.width) / 2,
+                                                        dy: (size.height - bounds.height) / 2),
+                                    afterScreenUpdates: true)
+        }
+        XCTAssertEqual(image.size.width, 320)
+        XCTAssertEqual(image.size.height, 100)
+        let attachment = XCTAttachment(image: image)
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     func testDefaultIPAAndSavedTIPAPrioritySurviveReload() throws {

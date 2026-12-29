@@ -61,17 +61,19 @@ struct ClassicPinstripes: View {
     // MARK: - View
 
     var body: some View {
-        Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)),
-                         with: .color(Color(red: 0.80, green: 0.83, blue: 0.88)))
-            var stripes = Path()
-            for x in stride(from: CGFloat.zero, to: size.width, by: 6) {
-                stripes.addRect(CGRect(x: x, y: 0, width: 2, height: size.height))
-            }
-            context.fill(stripes, with: .color(Color(red: 0.76, green: 0.80, blue: 0.86)))
+        Canvas { context, size in Self.draw(in: context, size: size) }
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+    }
+
+    static func draw(in context: GraphicsContext, size: CGSize) {
+        context.fill(Path(CGRect(origin: .zero, size: size)),
+                     with: .color(Color(red: 0.80, green: 0.83, blue: 0.88)))
+        var stripes = Path()
+        for x in stride(from: CGFloat.zero, to: size.width, by: 6) {
+            stripes.addRect(CGRect(x: x, y: 0, width: 2, height: size.height))
         }
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
+        context.fill(stripes, with: .color(Color(red: 0.76, green: 0.80, blue: 0.86)))
     }
 }
 

@@ -117,7 +117,7 @@ struct AppsScreen: View {
             get: { liveContainerError != nil },
             set: { if !$0 { liveContainerError = nil } }
         )) {
-            Button("OK") { liveContainerError = nil }
+            appButton("OK") { liveContainerError = nil }
         } message: {
             Text(liveContainerError ?? "")
         }
@@ -151,7 +151,7 @@ struct AppsScreen: View {
         } else {
             if liveContainer.isHosted {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button {
+                    appButton {
                         returnToLiveContainer()
                     } label: {
                         Label {
@@ -172,7 +172,7 @@ struct AppsScreen: View {
             }
 
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
+                appButton {
                     toggleFavorites()
                 } label: {
                     Image(systemName: filters.favoritesOnly ? "heart.fill" : "heart")
@@ -192,6 +192,7 @@ struct AppsScreen: View {
                     Image(systemName: "server.rack")
                         .modifier(AppToolbarLabel())
                 }
+                .modifier(NativeControlSound())
                 .accessibilityLabel("Choose Sources")
                 .accessibilityIdentifier("apps.chooseSources")
             }
@@ -206,7 +207,7 @@ struct AppsScreen: View {
 
         if liveContainer.isHosted {
             ToolbarItem(placement: .topBarLeading) {
-                Button { returnToLiveContainer() } label: {
+                appButton { returnToLiveContainer() } label: {
                     ZStack {
                         InstallerIcon(installer: liveContainer.hostInstaller ?? .liveContainer)
                     }
@@ -229,7 +230,7 @@ struct AppsScreen: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             HStack(spacing: 6) {
-                Button { toggleFavorites() } label: {
+                appButton { toggleFavorites() } label: {
                     compactToolbarIcon(filters.favoritesOnly ? "heart.fill" : "heart")
                 }
 
@@ -242,6 +243,7 @@ struct AppsScreen: View {
                 } label: {
                     compactToolbarIcon("server.rack")
                 }
+                .modifier(NativeControlSound())
                 .accessibilityLabel("Choose Sources")
                 .accessibilityIdentifier("apps.chooseSources")
             }
@@ -365,7 +367,7 @@ struct AppsScreen: View {
         VStack(alignment: .leading, spacing: 4) {
             categoryPicker
             if isPortsCategory {
-                Picker("Ports", selection: $filters.portSection) {
+                Picker("Ports", selection: $filters.portSection.withSelectionSound) {
                     ForEach(PortDistribution.allCases) { section in
                         Text(section.title).tag(section)
                     }
@@ -471,7 +473,7 @@ struct AppsScreen: View {
     }
 
     private func classicCategoryButton(_ title: String, category: String?) -> some View {
-        Button { selectCategory(category) } label: {
+        appButton { selectCategory(category) } label: {
             Text(title).font(.subheadline.weight(.bold))
         }
         .buttonStyle(ClassicButtonStyle(prominent: filters.category == category))
@@ -512,7 +514,7 @@ struct AppsScreen: View {
         let isSelected =
             filters.category == category
 
-        return Button {
+        return appButton {
             selectCategory(category)
 
         } label: {
@@ -581,7 +583,7 @@ struct AppsScreen: View {
         let isSelected =
             filters.category == category
 
-        return Button {
+        return appButton {
             selectCategory(category)
 
         } label: {
@@ -651,17 +653,17 @@ private struct CatalogSourceMenuItems: View {
 
     var body: some View {
         if catalog.sources.count > 1 {
-            Button {
+            appButton {
                 catalog.showAllSources()
             } label: {
                 Label("All Sources", systemImage: catalog.selectedSourceIDs.count == catalog.sources.count
                       ? "checkmark" : "square.stack")
             }
-            Button("Choose Multiple Sources", systemImage: "checklist") { chooseMultiple() }
+            appButton("Choose Multiple Sources", systemImage: "checklist") { chooseMultiple() }
             Divider()
         }
         ForEach(catalog.sources) { source in
-            Button {
+            appButton {
                 catalog.selectSource(source)
             } label: {
                 if !catalog.isShowingMultipleSources && source.id == catalog.activeSourceID {
@@ -672,6 +674,6 @@ private struct CatalogSourceMenuItems: View {
             }
         }
         Divider()
-        Button("Manage Sources", systemImage: "link") { manageSources() }
+        appButton("Manage Sources", systemImage: "link") { manageSources() }
     }
 }

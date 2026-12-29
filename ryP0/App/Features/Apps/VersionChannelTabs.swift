@@ -29,7 +29,7 @@ struct VersionChannelTabs: View {
 
     private func tab(_ title: String, count: Int, channel: VersionChannel?) -> some View {
         let isSelected = selected == channel
-        return Button {
+        return appButton {
             selected = channel
         } label: {
             if visualTheme == .ios3 {

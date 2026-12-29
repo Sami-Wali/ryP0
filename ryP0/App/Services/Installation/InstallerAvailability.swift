@@ -89,10 +89,11 @@ final class InstallerAvailability: ObservableObject {
     func shows(_ installer: LocalIPAInstaller, showAll: Bool,
                compatibility: TrollStoreCompatibility = .current) -> Bool {
         if showAll { return true }
-        // Keep the shortcut action available in every guest, even when that
+        // Keep the shortcut action available in other guests, even when their
         // container cannot query LiveContainer's registered URL handlers.
+        // Inside zContainer it follows the normal detection rules below.
         if installer == .liveContainer,
-           session.isHosted || kaguraRuntimeAvailable() { return true }
+           kaguraRuntimeAvailable() || (session.isHosted && !session.isZContainer) { return true }
         // Magnifier shares TrollStore's scheme, so compatibility is the only reliable visibility hint.
         if installer == .trollStore { return compatibility.isSupported }
         return contains(installer) || linkedInstallers.contains(installer) || installer == configuredInstaller

@@ -24,7 +24,7 @@ struct AppMenuPicker<Selection: Hashable, Options: View>: View {
 
     var body: some View {
         Menu {
-            Picker(title, selection: selection) { options }
+            Picker(title, selection: selection.withSelectionSound) { options }
                 .pickerStyle(.inline)
                 .labelsHidden()
         } label: {
@@ -40,6 +40,7 @@ struct AppMenuPicker<Selection: Hashable, Options: View>: View {
             }
             .contentShape(Rectangle())
         }
+        .modifier(NativeControlSound())
         .accessibilityLabel(Text(title))
         .accessibilityValue(value)
     }

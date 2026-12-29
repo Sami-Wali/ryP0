@@ -179,9 +179,10 @@ struct RegisteredInstallerSettings: View {
                     providerDetails(installer)
                     Spacer()
                     Menu {
-                        Button("Reconnect", systemImage: "arrow.clockwise") { reconnect(installer) }
-                        Button("Disconnect", systemImage: "trash", role: .destructive) { registry.remove(installer) }
+                        appButton("Reconnect", systemImage: "arrow.clockwise") { reconnect(installer) }
+                        appButton("Disconnect", systemImage: "trash", role: .destructive) { registry.remove(installer) }
                     } label: { Image(systemName: "ellipsis.circle") }
+                    .modifier(NativeControlSound())
                     .accessibilityLabel("Manage \(installer.name)")
                 }
             }
@@ -192,8 +193,8 @@ struct RegisteredInstallerSettings: View {
                         Text("Disconnected").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Reconnect") { reconnect(installer) }.buttonStyle(.borderless)
-                    Button(role: .destructive) { registry.forget(installer) } label: { Image(systemName: "trash") }
+                    appButton("Reconnect") { reconnect(installer) }.buttonStyle(.borderless)
+                    appButton(role: .destructive) { registry.forget(installer) } label: { Image(systemName: "trash") }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Forget \(installer.name)")
                 }
@@ -201,7 +202,7 @@ struct RegisteredInstallerSettings: View {
         }
         .alert("Reconnect installer", isPresented: Binding(
             get: { feedback.message != nil }, set: { if !$0 { feedback.message = nil } }
-        )) { Button("OK") { feedback.message = nil } } message: { Text(feedback.message ?? "") }
+        )) { appButton("OK") { feedback.message = nil } } message: { Text(feedback.message ?? "") }
     }
 
     private func providerDetails(_ installer: RegisteredInstaller) -> some View {

@@ -460,7 +460,8 @@ final class BackgroundDownloadTests: XCTestCase {
     @MainActor func testCancellationWhilePausedPreventsResumeAndIgnoresLateCompletion() async throws {
         let folder = try directory(), driver = TestBackgroundDownloads()
         driver.reflectStartedTransfers = true
-        let store = DownloadStore(directory: folder, background: driver)
+        var sounds: [ButtonSound.Cue] = []
+        let store = DownloadStore(directory: folder, background: driver, sound: { sounds.append($0) })
         let id = store.enqueue(name: "App", url: "https://example.com/app.ipa")
         try await eventually { driver.starts.count == 1 }
         let identity = driver.starts[0].1
@@ -476,6 +477,7 @@ final class BackgroundDownloadTests: XCTestCase {
         driver.onFailure?(identity, URLError(.unknown))
         try await Task.sleep(for: .milliseconds(20))
         XCTAssertTrue(driver.resumes.isEmpty)
+        XCTAssertEqual(sounds, [.downloadStarted])
         XCTAssertEqual(driver.starts.count, 1)
         XCTAssertEqual(store.records.first?.phase, .cancelled)
         XCTAssertEqual(store.records.first?.received, 0)
@@ -639,13 +641,14 @@ final class BackgroundDownloadTests: XCTestCase {
 
     @MainActor func testUnavailableBackgroundServiceAutomaticallyCompletesSameRecordAndWaiter() async throws {
         let folder = try directory(), driver = TestBackgroundDownloads(), probe = DownloadTestProbe()
+        var sounds: [ButtonSound.Cue] = []
         let store = DownloadStore(directory: folder, fetch: { url, progress in
             probe.begin(); defer { probe.end() }
             let file = folder.appendingPathComponent(UUID().uuidString)
             try Data([0x50, 0x4B, 0x03, 0x04, 1, 2, 3, 4]).write(to: file)
             progress(8, 8)
             return (file, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
-        }, background: driver)
+        }, background: driver, sound: { sounds.append($0) })
         let waiting = Task { try await store.download(url: "https://example.com/app.ipa", name: "App", progress: { _, _ in }) }
         try await eventually { driver.starts.count == 1 }
         let original = driver.starts[0].1
@@ -658,6 +661,7 @@ final class BackgroundDownloadTests: XCTestCase {
         let completed = try XCTUnwrap(store.records.first)
         XCTAssertEqual(store.records.count, 1)
         XCTAssertEqual(completed.id, original.recordID)
+        XCTAssertEqual(sounds, [.downloadStarted, .downloadFinished])
         XCTAssertEqual(completed.phase, .completed)
         XCTAssertEqual(completed.transport, .foreground)
         XCTAssertNotEqual(completed.attemptID, original.attemptID)
@@ -1048,13 +1052,15 @@ final class BackgroundDownloadTests: XCTestCase {
             (Data([0x50, 0x4B, 0x03, 0x04]), response(status: 404))
         ] {
             let folder = try directory(), driver = TestBackgroundDownloads()
-            let store = DownloadStore(directory: folder, background: driver)
+            var sounds: [ButtonSound.Cue] = []
+            let store = DownloadStore(directory: folder, background: driver, sound: { sounds.append($0) })
             _ = store.enqueue(name: "App", url: "https://example.com/app.ipa")
             try await eventually { driver.starts.count == 1 }
             let temp = folder.appendingPathComponent("invalid.tmp")
             try signature.write(to: temp)
             driver.onFinished?(driver.starts[0].1, temp, response)
             XCTAssertEqual(store.records.first?.phase, .failed)
+            XCTAssertEqual(sounds, [.downloadStarted])
             XCTAssertNil(store.file(for: try XCTUnwrap(store.records.first)))
         }
     }
@@ -1132,13 +1138,15 @@ final class BackgroundDownloadTests: XCTestCase {
 
     @MainActor func testInvalidURLDoesNotLeaveBackgroundWaiterHanging() async throws {
         let driver = TestBackgroundDownloads()
-        let store = DownloadStore(directory: try directory(), background: driver)
+        var sounds: [ButtonSound.Cue] = []
+        let store = DownloadStore(directory: try directory(), background: driver, sound: { sounds.append($0) })
         try await eventually { driver.restores == 1 }
         do {
             _ = try await store.download(url: "http://example.com/app.ipa", name: "Invalid", progress: { _, _ in })
             XCTFail("Insecure URL must fail")
         } catch { XCTAssertTrue(error is InstallerError) }
         XCTAssertTrue(driver.starts.isEmpty)
+        XCTAssertTrue(sounds.isEmpty)
     }
 
     func testLiveActivityStateClampsProgressAndContainsNoDownloadURL() throws {

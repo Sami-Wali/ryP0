@@ -443,6 +443,10 @@
 			isa = PBXBuildFile;
 			fileRef = 1481E07B90201FE44E546CA6 /* BackgroundMusicStore.swift */;
 		};
+		4BAAB29E520DFF8D69B493E4 /* ButtonSound.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 032C0735B57F3813378B7BF9 /* ButtonSound.swift */;
+		};
 		8BFCC507F055E7219ABA3ECD /* RequestLoginChallenge.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = C9F195829BCC5FE19A61F25D /* RequestLoginChallenge.swift */;
@@ -992,6 +996,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = BackgroundMusicStore.swift;
+			sourceTree = "<group>";
+		};
+		032C0735B57F3813378B7BF9 /* ButtonSound.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = ButtonSound.swift;
 			sourceTree = "<group>";
 		};
 		14A041943A520CF45E661598 /* CatalogFixtureLoader.swift */ = {
@@ -2219,6 +2229,7 @@
 				A123ABCD0000000000000005 /* AppScreenshotClient.swift */,
 				476D8D92440482854569E4A9 /* BackgroundMusicLibrary.swift */,
 				1481E07B90201FE44E546CA6 /* BackgroundMusicStore.swift */,
+				032C0735B57F3813378B7BF9 /* ButtonSound.swift */,
 				C7704ED58B83F04EB9C06562 /* CacheFiles.swift */,
 				D331C326B297A78E1B5FFC96 /* IconImageCache.swift */,
 			);
@@ -3225,6 +3236,7 @@
 				A123ABCD0000000000000002 /* AppScreenshotClient.swift in Sources */,
 				5A0D5222A6DBF9BAB4DAC245 /* BackgroundMusicLibrary.swift in Sources */,
 				8BDE70A0A98B9C8728DE642B /* BackgroundMusicStore.swift in Sources */,
+				4BAAB29E520DFF8D69B493E4 /* ButtonSound.swift in Sources */,
 				AD286628E739C966ADC8F33D /* CacheFiles.swift in Sources */,
 				473A5CC07A4215141FE02DA8 /* IconImageCache.swift in Sources */,
 				F266596170B8410470CF663C /* AppRequestClient.swift in Sources */,

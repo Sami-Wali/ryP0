@@ -61,10 +61,13 @@ struct AppNavigationStack<Data>: View {
     // complete form/list type through NavigationStack made first tab activation
     // spend substantial time resolving deeply nested SwiftUI generic metadata.
     private let stack: NavigationStack<Data, AnyView>
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var animateCanvas = false
 
     // MARK: - Initialization
 
-    init<Root: View>(@ViewBuilder root: () -> Root) where Data == NavigationPath {
+    init<Root: View>(animateCanvas: Bool = false, @ViewBuilder root: () -> Root) where Data == NavigationPath {
+        self.animateCanvas = animateCanvas
         stack = NavigationStack { AnyView(root()) }
     }
 
@@ -82,13 +85,16 @@ struct AppNavigationStack<Data>: View {
             // Presented stacks draw their own backdrop.
             .environment(\.appSharesWinterBackground, false)
             .background {
-                if theme == .winter && sharesWinterBackground {
-                    NavigationCanvasTransparencyProbe(clearsTabBackground: true).frame(width: 0, height: 0)
-                } else if theme.usesCustomCanvas {
-                    AppCanvasBackground()
-                        .environment(\.appHasNavigationCanvas, false)
-                        .ignoresSafeArea()
+                ZStack {
+                    if theme == .winter && sharesWinterBackground {
+                        NavigationCanvasTransparencyProbe(clearsTabBackground: true).frame(width: 0, height: 0)
+                    } else if theme.usesCustomCanvas {
+                        AppCanvasBackground()
+                            .environment(\.appHasNavigationCanvas, false)
+                            .ignoresSafeArea()
+                    }
                 }
+                .animation(animateCanvas && !reduceMotion ? .easeInOut(duration: 0.32) : nil, value: theme)
             }
     }
 }
@@ -99,10 +105,11 @@ struct AppNavigationCanvasTransparency: ViewModifier {
 
     // MARK: - Dependencies and State
 
+    var alwaysClear = false
     @Environment(\.appHasNavigationCanvas) private var hasCanvas
 
     @ViewBuilder func body(content: Content) -> some View {
-        if hasCanvas {
+        if alwaysClear || hasCanvas {
             if #available(iOS 18.0, *) {
                 content.containerBackground(.clear, for: .navigation)
             } else {

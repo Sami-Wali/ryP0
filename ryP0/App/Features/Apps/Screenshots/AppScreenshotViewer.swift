@@ -37,7 +37,7 @@ struct AppScreenshotViewer: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
+                    appButton("Close", systemImage: "xmark") { dismiss() }
                         .labelStyle(.iconOnly)
                 }
             }

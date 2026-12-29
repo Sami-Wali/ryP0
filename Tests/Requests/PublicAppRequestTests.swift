@@ -284,7 +284,7 @@ final class PublicAppRequestTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         let themes: [(String, AppVisualTheme, UIUserInterfaceStyle)] = [
             ("light", .standard, .light), ("dark", .standard, .dark), ("aurora", .aurora, .dark), ("classic", .ios3, .light),
-            ("winter", .winter, .dark)
+            ("winter", .winter, .dark), ("ipad", .winter, .dark)
         ]
         for language in ["en", "ar"] {
             for (name, theme, style) in themes {
@@ -298,7 +298,7 @@ final class PublicAppRequestTests: XCTestCase {
                         .tint(theme.accent(.blue).color)
                         .environment(\.locale, Locale(identifier: language))
                         .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight))
-                    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+                    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: name == "ipad" ? 744 : 393, height: name == "ipad" ? 1133 : 852))
                     window.overrideUserInterfaceStyle = style
                     window.rootViewController = host
                     window.makeKeyAndVisible()

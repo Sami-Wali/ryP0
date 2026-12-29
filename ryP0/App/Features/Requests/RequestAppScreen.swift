@@ -98,7 +98,7 @@ struct RequestAppScreen: View {
             .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: hasLink)
             .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: draft.method)
             .modifier(AppClassicFormLayout())
-            .modifier(RequestReadableWidth(width: formWidth, maximum: Self.readableWidth))
+            .modifier(AppReadableWidth(width: formWidth, maximum: Self.readableWidth))
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { formWidth = $0 }
             .modifier(AppThemedScreen())
             .disabled(isBusy)
@@ -107,7 +107,7 @@ struct RequestAppScreen: View {
             .navigationBarTitleDisplayMode(compactTabHeader || visualTheme == .ios3 ? .inline : .automatic)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { focusedField = nil; showingGuidelines = true } label: {
+                    appButton { focusedField = nil; showingGuidelines = true } label: {
                         toolbarIcon("questionmark")
                     }
                     .accessibilityLabel("Request Guidelines")
@@ -120,6 +120,7 @@ struct RequestAppScreen: View {
                     } label: {
                         toolbarIcon("tray")
                     }
+                    .modifier(NativeControlSound())
                     .accessibilityLabel("My Requests")
                     .accessibilityHint("View your submitted app requests and administrator replies")
                     .accessibilityIdentifier("request.myRequests")
@@ -140,13 +141,13 @@ struct RequestAppScreen: View {
                         HStack {
                             if isExtracting {
                                 if visualTheme == .ios3 {
-                                    Button("Cancel") { cancelExtraction() }
+                                    appButton("Cancel") { cancelExtraction() }
                                         .buttonStyle(ClassicButtonStyle(prominent: false))
                                 } else {
-                                    Button("Cancel") { cancelExtraction() }
+                                    appButton("Cancel") { cancelExtraction() }
                                 }
                             }
-                            Button {
+                            appButton {
                                 focusedField = nil
                                 if !hasLink { pasteLink() }
                                 else if !requester.canSubmit { Task { await requester.signIn() } }
@@ -203,7 +204,7 @@ struct RequestAppScreen: View {
             .alert("App Request", isPresented: Binding(
                 get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } }
             )) {
-                Button("OK") { alertMessage = nil }
+                appButton("OK") { alertMessage = nil }
             } message: { Text(alertMessage ?? "") }
         }
     }
@@ -226,12 +227,12 @@ struct RequestAppScreen: View {
                     .font(.system(size: 36, weight: .bold))
                     .foregroundStyle(controlColor)
                     .frame(width: 84, height: 84)
-                    .modifier(RequestSelectionSurface(color: controlColor, selected: true, interactive: false,
-                                                      shape: RoundedRectangle(cornerRadius: 20, style: .continuous)))
-                    .frame(height: 168)
+                    .modifier(AppSelectionSurface(color: controlColor, selected: true, interactive: false,
+                                                  shape: RoundedRectangle(cornerRadius: 20, style: .continuous)))
+                    .frame(height: 225)
                     .background { OnboardingRingsView(tintColor: controlColor).scaleEffect(0.75) }
                     .accessibilityHidden(true)
-                Text("Which app is missing?")
+                Text("Add an app. Get every update.")
                     .font(.system(.title, design: .rounded, weight: .bold))
                     .accessibilityAddTraits(.isHeader)
                 Text("Paste its link to request it. An administrator reviews every request before publishing.")
@@ -267,7 +268,7 @@ struct RequestAppScreen: View {
             if hasLink {
                 methodPicker
                 if hasLoadedSource {
-                    Button("Reload Source") { beginExtraction() }
+                    appButton("Reload Source") { beginExtraction() }
                         .disabled(validSource == nil)
                 }
             }
@@ -291,7 +292,7 @@ struct RequestAppScreen: View {
                                  count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: 8) {
             ForEach(AppRequestMethod.allCases) { method in
                 let selected = method == draft.method
-                Button { selectMethod(method) } label: {
+                appButton { selectMethod(method) } label: {
                     VStack(spacing: 5) {
                         methodIcon(method).frame(width: 20, height: 20)
                         Text(verbatim: method.shortLabel)
@@ -301,8 +302,8 @@ struct RequestAppScreen: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 56)
                     .foregroundStyle(selected ? Color.primary : Color.secondary)
-                    .modifier(RequestSelectionSurface(color: controlColor, selected: selected,
-                                                      shape: RoundedRectangle(cornerRadius: 12, style: .continuous)))
+                    .modifier(AppSelectionSurface(color: controlColor, selected: selected,
+                                                  shape: RoundedRectangle(cornerRadius: 12, style: .continuous)))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -311,7 +312,7 @@ struct RequestAppScreen: View {
                 .accessibilityIdentifier("request.method.\(method.rawValue)")
             }
         }
-        .modifier(RequestGlassGroup())
+        .modifier(AppGlassGroup())
         .padding(.vertical, 4)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Request from")
@@ -334,7 +335,7 @@ struct RequestAppScreen: View {
                 HStack {
                     Label("@\(credential.user.login)", systemImage: "person.crop.circle")
                     Spacer()
-                    Button("Sign Out", role: .destructive) { Task { await requester.signOut() } }
+                    appButton("Sign Out", role: .destructive) { Task { await requester.signOut() } }
                         .buttonStyle(.borderless)
                 }
             } footer: {
@@ -369,7 +370,7 @@ struct RequestAppScreen: View {
                             categoryChip(category).id(category)
                         }
                     }
-                    .modifier(RequestGlassGroup())
+                    .modifier(AppGlassGroup())
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
                 }
@@ -407,13 +408,13 @@ struct RequestAppScreen: View {
 
     private func categoryChip(_ category: String) -> some View {
         let selected = category == draft.category
-        return Button { draft.category = category } label: {
+        return appButton { draft.category = category } label: {
             Text(category)
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 14)
                 .frame(minHeight: 36)
                 .foregroundStyle(selected ? Color.primary : Color.secondary)
-                .modifier(RequestSelectionSurface(color: controlColor, selected: selected, shape: Capsule()))
+                .modifier(AppSelectionSurface(color: controlColor, selected: selected, shape: Capsule()))
                 .frame(minHeight: 44)
                 .contentShape(Capsule())
         }
@@ -441,16 +442,16 @@ struct RequestAppScreen: View {
                     .focused($focusedField, equals: .search)
                     .accessibilityIdentifier("request.apps.search")
                 if !sourceSelection.query.isEmpty {
-                    Button { sourceSelection.query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                    appButton { sourceSelection.query = "" } label: { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Clear app search")
                 }
             }
             HStack {
-                Button("Select Shown") { sourceSelection.selectShown() }
+                appButton("Select Shown") { sourceSelection.selectShown() }
                     .buttonStyle(.borderless)
                 Spacer()
-                Button("Deselect Shown") { sourceSelection.deselectShown() }
+                appButton("Deselect Shown") { sourceSelection.deselectShown() }
                     .buttonStyle(.borderless)
             }
             if shown.isEmpty {
@@ -468,7 +469,7 @@ struct RequestAppScreen: View {
         let selected = sourceSelection.selectedIDs.contains(app.id)
         let receipt = sourceSelection.receipts[app.id]
         return VStack(alignment: .leading, spacing: 8) {
-            Button { sourceSelection.toggle(app) } label: {
+            appButton { sourceSelection.toggle(app) } label: {
                 HStack(spacing: 12) {
                     AppIconView(url: app.iconURL, size: 44)
                     VStack(alignment: .leading, spacing: 3) {
@@ -643,40 +644,6 @@ struct RequestAppScreen: View {
 
 // MARK: - Request Control Styles
 
-/// Interactive glass, tinted when selected. Older systems and the classic theme
-/// keep a soft wash with the same outline.
-private struct RequestSelectionSurface<Surface: InsettableShape>: ViewModifier {
-    @Environment(\.appVisualTheme) private var theme
-    let color: Color
-    let selected: Bool
-    var interactive = true
-    let shape: Surface
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if #available(iOS 26.0, *), theme != .ios3 {
-            content
-                .glassEffect(.regular.tint(selected ? color.opacity(0.35) : nil).interactive(interactive), in: shape)
-                .overlay { outline }
-        } else {
-            content
-                .background(selected ? AnyShapeStyle(color.opacity(0.18)) : AnyShapeStyle(Color(uiColor: .quaternarySystemFill)), in: shape)
-                .overlay { outline }
-        }
-    }
-
-    private var outline: some View {
-        shape.strokeBorder(color.opacity(selected ? 0.55 : 0), lineWidth: 1).allowsHitTesting(false)
-    }
-}
-
-/// Renders neighboring glass together, which is cheaper and keeps edges consistent.
-private struct RequestGlassGroup: ViewModifier {
-    @ViewBuilder func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) { GlassEffectContainer(spacing: 0) { content } }
-        else { content }
-    }
-}
-
 /// Tinted glass lets the theme show through; the classic theme keeps its own button.
 private struct RequestMainButton: ViewModifier {
     @Environment(\.appVisualTheme) private var theme
@@ -703,18 +670,6 @@ private struct RequestMainButton: ViewModifier {
     }
 }
 
-private struct RequestReadableWidth: ViewModifier {
-    @Environment(\.appVisualTheme) private var theme
-    let width: CGFloat
-    let maximum: CGFloat
-
-    @ViewBuilder func body(content: Content) -> some View {
-        // The classic theme already sets its own margins.
-        if theme == .ios3 { content }
-        else { content.contentMargins(.horizontal, width > maximum + 40 ? (width - maximum) / 2 : nil, for: .scrollContent) }
-    }
-}
-
 // MARK: - Request Guidelines
 
 private struct RequestGuidelinesSheet: View {
@@ -737,7 +692,7 @@ private struct RequestGuidelinesSheet: View {
             .navigationTitle("Request Guidelines")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { appButton("Done") { dismiss() } }
             }
         }
         .presentationDetents([.medium, .large])

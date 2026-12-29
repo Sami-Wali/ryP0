@@ -334,14 +334,19 @@ final class InstalledAppsStoreTests: XCTestCase {
             defer { window.isHidden = true; previous?.makeKeyAndVisible() }
             try await Task.sleep(for: .milliseconds(450))
             host.view.layoutIfNeeded()
-            let form = try XCTUnwrap(descendants(host.view).compactMap { $0 as? UICollectionView }.first)
-            // Appearance, Repository, Installation, then Installed App Updates.
-            XCTAssertGreaterThan(form.numberOfSections, 3)
-            form.scrollToItem(at: IndexPath(item: 0, section: 3), at: .centeredVertically, animated: false)
+            let form = try XCTUnwrap(descendants(host.view).compactMap { $0 as? UIScrollView }
+                .max { $0.contentSize.height < $1.contentSize.height })
+            func releaseSwitch() -> UISwitch? { descendants(form).compactMap { $0 as? UISwitch }.first }
+            // Large text pushes the Updates tile below the first screen, where the grid is still lazy.
+            while releaseSwitch() == nil, form.contentOffset.y + form.bounds.height < form.contentSize.height {
+                form.contentOffset.y += form.bounds.height / 2
+                try await Task.sleep(for: .milliseconds(100))
+                host.view.layoutIfNeeded()
+            }
+            let toggle = try XCTUnwrap(releaseSwitch())
+            form.scrollRectToVisible(toggle.convert(toggle.bounds, to: form).insetBy(dx: 0, dy: -60), animated: false)
             try await Task.sleep(for: .milliseconds(350))
             host.view.layoutIfNeeded()
-            let cell = try XCTUnwrap(form.cellForItem(at: IndexPath(item: 0, section: 3)))
-            let toggle = try XCTUnwrap(descendants(cell).compactMap { $0 as? UISwitch }.first)
             XCTAssertTrue(toggle.isOn, "The Settings switch must reflect the persisted release-tracking preference.")
             let frame = toggle.convert(toggle.bounds, to: window)
             XCTAssertGreaterThanOrEqual(frame.minX, 0)

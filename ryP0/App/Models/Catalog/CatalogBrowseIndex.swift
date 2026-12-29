@@ -74,6 +74,7 @@ final class CatalogCardData: Sendable {
     let bundleID: String
     let checkedAt: Date?
     let matchesLatestDownload: Bool
+    let hasTIPA: Bool
 
     var isSourceOnlyPort: Bool { portSection == .sourceCode }
 
@@ -102,6 +103,9 @@ final class CatalogCardData: Sendable {
         category = trimmed(app.category)
         subtitle = trimmed(app.subtitle) ?? trimmed(app.localizedDescription)
         portSection = app.portSection
+        hasTIPA = portSection != .sourceCode && app.versions.contains {
+            $0.packageFormat == .tipa && CatalogClient.secureURL($0.downloadURL) != nil
+        }
         browserDownloadURL = app.browserDownloadURL
         let latest = app.latestVersion
         displayVersion = latest?.displayVersion

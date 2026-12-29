@@ -68,6 +68,7 @@ struct ReleaseUpdateCard: View {
             .padding(inset)
             .contentShape(Rectangle())
         }
+        .modifier(NativeControlSound())
         .buttonStyle(ReleaseCardPressStyle())
         .navigationLinkIndicatorVisibility(.hidden)
         .accessibilityHint("Opens the app page")
@@ -156,7 +157,7 @@ struct ReleaseUpdateCard: View {
     }
 
     private var notesButton: some View {
-        Button(action: onShowNotes) {
+        appButton(action: onShowNotes) {
             HStack(spacing: 8) {
                 Label("Patch Notes", systemImage: "doc.text")
                     .font(.subheadline.weight(.semibold))

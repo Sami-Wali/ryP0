@@ -11,7 +11,7 @@ struct SourceLinkButtons: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Button {
+            appButton {
                 text = ""
             } label: {
                 actionIcon("xmark", enabled: !text.isEmpty)
@@ -21,7 +21,7 @@ struct SourceLinkButtons: View {
             .accessibilityLabel("Clear")
             .accessibilityIdentifier("source-link.clear")
 
-            Button {
+            appButton {
                 let clipboard = UIPasteboard.general
                 if let value = clipboard.string ?? clipboard.url?.absoluteString {
                     text = value

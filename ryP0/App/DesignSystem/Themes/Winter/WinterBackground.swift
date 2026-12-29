@@ -29,7 +29,7 @@ struct WinterBackground: View {
         }
     }
 
-    private static func drawLandscape(in context: GraphicsContext, size: CGSize) {
+    static func drawLandscape(in context: GraphicsContext, size: CGSize) {
         guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return }
         let bounds = Path(CGRect(origin: .zero, size: size))
         context.fill(bounds, with: .linearGradient(

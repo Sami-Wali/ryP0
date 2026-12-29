@@ -50,7 +50,7 @@ struct DownloadsScreen: View {
                                 .listRowSeparator(.hidden)
                                 .disabled(deletingID == record.id)
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                    Button(role: .destructive) { deleteDownload(record) } label: {
+                                    appButton(role: .destructive) { deleteDownload(record) } label: {
                                         Label("Delete File", systemImage: "trash.fill")
                                     }
                                     .disabled(savedFileActionIsBusy)
@@ -78,7 +78,7 @@ struct DownloadsScreen: View {
             .toolbarBackground(visualTheme == .ios3 ? .visible : .hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showingHelp = true } label: {
+                    appButton { showingHelp = true } label: {
                         Image(systemName: "info.circle").modifier(AppToolbarLabel())
                     }
                     .accessibilityLabel("About Downloads")
@@ -96,7 +96,7 @@ struct DownloadsScreen: View {
                 }
             }
             .alert("Downloads", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-                Button("OK") { message = nil }
+                appButton("OK") { message = nil }
             } message: { Text(message ?? "") }
         }
     }
@@ -135,7 +135,7 @@ struct DownloadsScreen: View {
         } description: {
             Text("Download an app from the Apps page to see it here.")
         } actions: {
-            Button("Apps Page", action: openApps)
+            appButton("Apps Page", action: openApps)
                 .modifier(AppGlassProminentButton())
                 .buttonBorderShape(.capsule)
                 .accessibilityHint("Opens the Apps tab")
@@ -206,7 +206,7 @@ struct DownloadsScreen: View {
             }
             if let error = record.error { Text(error).font(.caption).foregroundStyle(.red).padding(.vertical, 6) }
             if record.phase.isActive {
-                Button(role: .cancel) { downloads.cancel(record.id) } label: {
+                appButton(role: .cancel) { downloads.cancel(record.id) } label: {
                     transferActionLabel("Cancel")
                 }
                 .buttonStyle(.plain)
@@ -214,7 +214,7 @@ struct DownloadsScreen: View {
                 .accessibilityIdentifier("downloads.cancel.\(record.id)")
             } else if downloads.file(for: record) != nil {
                 DownloadActionsLayout {
-                    Button { shareSavedIPA(record) } label: {
+                    appButton { shareSavedIPA(record) } label: {
                         savedActionLabel("Share", systemImage: "square.and.arrow.up", iconWeight: .bold)
                             .modifier(AppGlassActionSurface(
                                 foreground: selectedAccent.color,
@@ -228,7 +228,7 @@ struct DownloadsScreen: View {
                     .contentShape(Rectangle())
                     .accessibilityLabel(Text("Share \(record.name) \(record.packageType)"))
                     .disabled(savedFileActionIsBusy)
-                    Button {
+                    appButton {
                         saveIPA(record)
                     } label: {
                         savedActionLabel("Save", systemImage: "folder")
@@ -251,7 +251,7 @@ struct DownloadsScreen: View {
 
             } else {
                 if record.phase == .completed { Text("The saved file is missing.").font(.caption).foregroundStyle(.secondary) }
-                Button { downloads.retry(record.id) } label: {
+                appButton { downloads.retry(record.id) } label: {
                     transferActionLabel("Retry", systemImage: "arrow.clockwise")
                 }
                 .buttonStyle(.plain)
@@ -366,10 +366,10 @@ struct DownloadsScreen: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     if visualTheme == .ios3 {
-                        Button { showingHelp = false } label: { Text("Done").modifier(AppToolbarLabel()) }
+                        appButton { showingHelp = false } label: { Text("Done").modifier(AppToolbarLabel()) }
                             .buttonStyle(.plain)
                     } else {
-                        Button("Done") { showingHelp = false }
+                        appButton("Done") { showingHelp = false }
                     }
                 }
                 .appToolbarBackground(visualTheme)

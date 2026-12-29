@@ -138,7 +138,7 @@ struct VersionCard<InstallOptions: View>: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
             : AnyLayout(HStackLayout(spacing: 6))
         return layout {
-            Button {
+            appButton {
                 toggleFullVersion()
             } label: {
                 versionTitle
@@ -213,7 +213,7 @@ struct VersionCard<InstallOptions: View>: View {
 
     @ViewBuilder private var notesButton: some View {
         if notes != nil {
-            Button {
+            appButton {
                 toggleNotes()
             } label: {
                 HStack(spacing: 4) {
@@ -254,10 +254,11 @@ struct VersionCard<InstallOptions: View>: View {
                         .frame(minWidth: 44, minHeight: 44)
                         .modifier(VersionCardActionSurface(accent: selectedAccent, isPrimary: false, shape: Circle()))
                 }
+                .modifier(NativeControlSound())
                 .accessibilityLabel("Share version \(version.displayVersion)")
                 .accessibilityIdentifier("version.share.button")
                 if let browserDownloadURL {
-                    Button("Open in Safari", systemImage: "safari") { openURL(browserDownloadURL) }
+                    appButton("Open in Safari", systemImage: "safari") { openURL(browserDownloadURL) }
                         .font(.subheadline.weight(.bold))
                         .padding(.horizontal, 16).frame(minHeight: 44)
                         .modifier(VersionCardActionSurface(accent: selectedAccent, isPrimary: true, shape: Capsule()))
@@ -269,7 +270,7 @@ struct VersionCard<InstallOptions: View>: View {
                     if let minimum = version.minOSVersion, !minimum.isEmpty {
                         Text("Requires iOS \(minimum)+")
                     }
-                    Button(version.packageDownloadTitle, systemImage: "arrow.down.circle") { onDownload() }
+                    appButton(verbatim: version.packageDownloadTitle, systemImage: "arrow.down.circle") { onDownload() }
                     installOptions()
                 } label: {
                     HStack(spacing: 9) {
@@ -285,6 +286,7 @@ struct VersionCard<InstallOptions: View>: View {
                     .padding(.horizontal, 16).frame(minHeight: 44)
                     .modifier(VersionCardActionSurface(accent: selectedAccent, isPrimary: true, shape: Capsule()))
                 }
+                .modifier(NativeControlSound())
                 .environment(\.layoutDirection, layoutDirection)
                 .disabled(isInstalling)
                 .accessibilityLabel("Install version \(version.displayVersion)")

@@ -126,6 +126,7 @@ struct UpdatesListContent<Feed: View>: View {
                         Image(systemName: "folder.badge.gearshape")
                             .modifier(AppToolbarLabel())
                     }
+                    .modifier(NativeControlSound())
                     .accessibilityLabel("Installation Location Settings")
                 }
                 .appToolbarBackground(visualTheme)
@@ -169,7 +170,7 @@ struct UpdatesListContent<Feed: View>: View {
                     ? "Manage your installation locations to detect installed apps and check for updates."
                     : "Check your installation locations to find apps installed on your device or in a container.")
             } actions: {
-                Button("Installation Locations") {
+                appButton("Installation Locations") {
                     showingInstallationLocations = true
                 }
                 .modifier(AppGlassProminentButton())

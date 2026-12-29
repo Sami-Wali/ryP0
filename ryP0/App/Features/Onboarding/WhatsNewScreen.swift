@@ -77,7 +77,7 @@ struct WhatsNewScreen: View {
                     .shadow(color: .black.opacity(0.2), radius: 10, y: 5)
             }
         }
-        .frame(height: 184)
+        .frame(height: 240)
         .accessibilityHidden(true)
     }
 
@@ -103,7 +103,7 @@ struct WhatsNewScreen: View {
     }
 
     private var footer: some View {
-        Button(action: onFinish) {
+        appButton(action: onFinish) {
             Text("Done")
                 .font(.system(.headline, design: .rounded, weight: .bold))
                 .padding(.vertical, 12)

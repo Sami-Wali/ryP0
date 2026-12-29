@@ -28,6 +28,8 @@ final class DownloadStore: ObservableObject {
     private var lastProgressSave = Date.distantPast
     private var operations: [UUID: Task<Void, Never>] = [:]
     private var streams: [UUID: StreamingIPADownload] = [:]
+    private var pendingStartSounds = Set<UUID>()
+    private let sound: (ButtonSound.Cue) -> Void
     private var applicationIsInBackground = false
     private var waiters: [UUID: [CheckedContinuation<URL, Error>]] = [:]
     private var progressObservers: [UUID: [UUID: @Sendable (Int64, Int64) -> Void]] = [:]
@@ -35,10 +37,14 @@ final class DownloadStore: ObservableObject {
     // MARK: - Initialization and restored history
 
     init(directory: URL? = nil, fetch: Fetch? = nil, background: BackgroundDownloading? = nil,
-         activities: DownloadActivityManaging? = nil, execution: DownloadBackgroundExecuting? = nil) {
+         activities: DownloadActivityManaging? = nil, execution: DownloadBackgroundExecuting? = nil,
+         sound: ((ButtonSound.Cue) -> Void)? = nil) {
         let production = directory == nil && fetch == nil
         let directory = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Downloads", isDirectory: true)
+        self.sound = sound ?? { cue in
+            if production { ButtonSound.play(cue) }
+        }
         self.directory = directory
         self.fetch = fetch
         // Isolated test stores never attach to the production OS session.
@@ -155,6 +161,7 @@ final class DownloadStore: ObservableObject {
                                     version: version, channel: channel, remoteURL: url, createdAt: Date(),
                                     phase: .queued,
                                     buildVersion: buildVersion, ipaBundleIdentifier: ipaBundleIdentifier)
+        pendingStartSounds.insert(record.id)
         records.insert(record, at: 0)
         notifyDownloadEnqueued(id: record.id, name: record.name)
         persist()
@@ -173,6 +180,7 @@ final class DownloadStore: ObservableObject {
         guard let index = records.firstIndex(where: { $0.id == id }), operations[id] == nil,
               !records[index].phase.isActive,
               records[index].phase != .completed || file(for: records[index]) == nil else { return }
+        pendingStartSounds.insert(id)
         activities?.remove(id)
         records[index].phase = .queued
         records[index].received = 0
@@ -249,6 +257,11 @@ final class DownloadStore: ObservableObject {
 
     // MARK: - Queue scheduling and foreground transfers
 
+    // A transport fallback continues the same user request.
+    private func playStartIfNeeded(_ id: UUID) {
+        if pendingStartSounds.remove(id) != nil { sound(.downloadStarted) }
+    }
+
     private func pump() {
         guard !restoring else { return }
         if let background {
@@ -285,6 +298,7 @@ final class DownloadStore: ObservableObject {
                     continue
                 }
                 reportActivity(records[index])
+                playStartIfNeeded(identity.recordID)
                 background.start(url, identity: identity)
             }
             persist()
@@ -326,6 +340,7 @@ final class DownloadStore: ObservableObject {
                     self.updateProgress(id, received: received, expected: expected)
                 }
             }
+            playStartIfNeeded(id)
             let temporary: URL, response: URLResponse
             if let fetch {
                 (temporary, response) = try await fetch(url, progress)
@@ -526,6 +541,7 @@ final class DownloadStore: ObservableObject {
         try removePackageFiles(id)
         try FileManager.default.moveItem(at: temporary, to: destination)
         try completeRecord(id, destination: destination)
+        if storageError == nil { sound(.downloadFinished) }
     }
 
     private func packageFiles(_ id: UUID) -> [URL] {
@@ -598,6 +614,7 @@ final class DownloadStore: ObservableObject {
     }
 
     private func resolve(_ id: UUID, result: Result<URL, Error>) {
+        pendingStartSounds.remove(id)
         for waiter in waiters.removeValue(forKey: id) ?? [] { waiter.resume(with: result) }
     }
 

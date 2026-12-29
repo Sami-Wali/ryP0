@@ -23,6 +23,40 @@ final class BackgroundMusicTests: XCTestCase {
         try FileManager.default.removeItem(at: directory)
     }
 
+    @MainActor func testButtonSoundsAreIndependentOfMusic() {
+        XCTAssertTrue(ButtonSound.isEnabled(in: defaults))
+        defaults.set("none", forKey: BackgroundMusicStore.preferenceKey)
+        XCTAssertTrue(ButtonSound.isEnabled(in: defaults))
+        defaults.set(false, forKey: ButtonSound.preferenceKey)
+        defaults.set("default", forKey: BackgroundMusicStore.preferenceKey)
+        XCTAssertFalse(ButtonSound.isEnabled(in: defaults))
+    }
+
+    func testPS3ChangesOnlyTapAndNavigation() throws {
+        XCTAssertEqual(ButtonSound.selectedStyle(in: defaults), .ryp0)
+        defaults.set("PS3", forKey: ButtonSound.styleKey)
+        XCTAssertEqual(ButtonSound.selectedStyle(in: defaults), .ps3)
+        let cursor = try XCTUnwrap(ButtonSound.ps3Cursor)
+        let player = try AVAudioPlayer(data: cursor)
+        XCTAssertEqual(player.duration, 0.039, accuracy: 0.001)
+        for cue in ButtonSound.Cue.allCases {
+            let selected = ButtonSound.wave(for: cue, style: .ps3)
+            XCTAssertEqual(selected, cue == .tap || cue == .navigate ? cursor : ButtonSound.wave(for: cue))
+        }
+    }
+
+    func testButtonTapIsAShortDecodableSound() throws {
+        let waves = ButtonSound.Cue.allCases.map { ButtonSound.wave(for: $0) }
+        XCTAssertEqual(Set(waves).count, waves.count)
+        for (cue, wave) in zip(ButtonSound.Cue.allCases, waves) {
+            let player = try AVAudioPlayer(data: wave, fileTypeHint: AVFileType.wav.rawValue)
+            let maximum = cue == .downloadFinished ? 0.52 : 0.25
+            XCTAssertTrue((0.04...maximum).contains(player.duration))
+            XCTAssertEqual(player.numberOfChannels, 1)
+            XCTAssertEqual(Array(wave.suffix(2)), [0, 0])
+        }
+    }
+
     func testImportedMP3IsAnIndependentCopyAndDuplicateNamesDoNotOverwrite() throws {
         let source = try sourceMP3()
         let bytes = try Data(contentsOf: source)
@@ -230,7 +264,8 @@ final class BackgroundMusicTests: XCTestCase {
         defer { trigger.interactions.compactMap { $0 as? UIContextMenuInteraction }.first?.dismissMenu() }
         let actions = actions(in: try XCTUnwrap(trigger.menu))
         XCTAssertEqual(actions.map(\.title), [String(localized: "Default"), String(localized: "None"),
-                                              String(localized: "Import MP3"), "My Song"])
+                                              String(localized: "Import MP3"), "My Song", String(localized: "Button Sounds"),
+                                              "ryP0", "PS3"])
         let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }

@@ -104,7 +104,7 @@ struct AppDetailsScreen: View {
                         .foregroundStyle(selectedAccent.color)
                         .padding(.top, 4)
                 } else if let url = app.browserDownloadURL {
-                    Button("Open in Safari", systemImage: "safari") { openURL(url) }
+                    appButton("Open in Safari", systemImage: "safari") { openURL(url) }
                         .font(.subheadline.weight(.bold))
                         .padding(.horizontal, 16).frame(minHeight: 44)
                         .modifier(AppGlassActionSurface(
@@ -125,14 +125,14 @@ struct AppDetailsScreen: View {
                                    CatalogClient.secureURL(preferred.downloadURL) != nil {
                                     Menu(member.name) {
                                         Text(member.bundleIdentifier)
-                                        Button(preferred.packageDownloadTitle, systemImage: "arrowshape.down.fill") { download(preferred) }
+                                        appButton(verbatim: preferred.packageDownloadTitle, systemImage: "arrowshape.down.fill") { download(preferred) }
                                         installOptions(for: preferred, installers: installers)
                                     }
                                 }
                             }
                         } else {
                             let preferred = projectInstallMembers.first?.preferredInstallVersion(format: preferredFormat) ?? latest
-                            Button(preferred.packageDownloadTitle, systemImage: "arrowshape.down.fill") { download(preferred) }
+                            appButton(verbatim: preferred.packageDownloadTitle, systemImage: "arrowshape.down.fill") { download(preferred) }
                             installOptions(for: preferred, installers: installers)
                         }
                     } label: {
@@ -153,6 +153,7 @@ struct AppDetailsScreen: View {
                             shape: Capsule()
                         ))
                     }
+                    .modifier(NativeControlSound())
                     .buttonStyle(.plain)
                     .disabled(isInstalling)
                     .accessibilityLabel("Install \(app.name) and choose installation method")
@@ -189,10 +190,10 @@ struct AppDetailsScreen: View {
                 Text(liveError ?? String(localized: "Showing saved catalog versions")).lineLimit(2)
                 Spacer(minLength: 0)
                 if visualTheme == .ios3 {
-                    Button("Retry") { Task { await loadLive(force: true) } }
+                    appButton("Retry") { Task { await loadLive(force: true) } }
                         .buttonStyle(ClassicButtonStyle(prominent: false))
                 } else {
-                    Button("Retry") { Task { await loadLive(force: true) } }
+                    appButton("Retry") { Task { await loadLive(force: true) } }
                 }
             }
         }
@@ -215,6 +216,7 @@ struct AppDetailsScreen: View {
                             .font(.subheadline.weight(.semibold))
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    .modifier(NativeControlSound())
                     .accessibilityIdentifier("details.buildInstructions")
                 }
             }
@@ -251,7 +253,7 @@ struct AppDetailsScreen: View {
                     }
                     .accessibilityIdentifier("details.about")
                 if canExpand || reservesSpace {
-                    Button(isDescriptionExpanded ? "Show less" : "Read more") {
+                    appButton(isDescriptionExpanded ? "Show less" : "Read more") {
                         withAnimation(.smooth) { isDescriptionExpanded.toggle() }
                     }
                     .font(.system(size: 14, weight: .semibold))
@@ -290,7 +292,7 @@ struct AppDetailsScreen: View {
             ))
             .padding(.bottom, 8)
         }
-        Button {
+        appButton {
             withAnimation(reduceMotion || showingAllVersions ? nil : .smooth(duration: 0.25)) {
                 areVersionsExpanded.toggle()
             }
@@ -349,7 +351,7 @@ struct AppDetailsScreen: View {
                 ForEach(visibleVersions) { version in versionCard(version) }
             }
             if versions.count > previewLimit {
-                Button {
+                appButton {
                     // Cards now belong to the page's lazy stack, so it can
                     // animate their insertion while updating its scroll bounds.
                     withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
@@ -425,6 +427,7 @@ struct AppDetailsScreen: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(16)
                     }
+                    .modifier(NativeControlSound())
                 }
             }
             .background { AppCardSurface(cornerRadius: 18) }
@@ -616,7 +619,7 @@ struct AppDetailsScreen: View {
         .navigationBarBackButtonHidden()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
+                appButton(sound: favorites.contains(app.id, source: source.url) ? .unfavorite : .favorite) {
                     favorites.toggle(app.id, source: source.url)
                 } label: {
                     Image(systemName: favorites.contains(app.id, source: source.url) ? "heart.fill" : "heart")
@@ -626,7 +629,7 @@ struct AppDetailsScreen: View {
             }
             .appToolbarBackground(visualTheme)
             ToolbarItem(placement: .topBarLeading) {
-                Button { dismiss() } label: {
+                appButton { dismiss() } label: {
                     Image(systemName: "chevron.backward")
                         .font(.system(size: 18, weight: .bold))
                         .modifier(AppToolbarLabel())
@@ -641,6 +644,7 @@ struct AppDetailsScreen: View {
                             .font(.system(size: 18, weight: .semibold))
                             .modifier(AppToolbarLabel())
                     }
+                    .modifier(NativeControlSound())
                     .accessibilityLabel("Share app")
                 }
             }
@@ -649,7 +653,7 @@ struct AppDetailsScreen: View {
         .alert("Installation", isPresented: Binding(
             get: { installError != nil }, set: { if !$0 { installError = nil } }
         )) {
-            Button("OK") { installError = nil }
+            appButton("OK") { installError = nil }
         } message: { Text(installError ?? "") }
 
     }
@@ -677,7 +681,7 @@ struct AppDetailsScreen: View {
     private func installOptions(for version: AppVersion, installers: [LocalIPAInstaller]) -> some View {
         if app.installationIdentity(for: version) != nil {
             ForEach(installers) { installer in
-                Button {
+                appButton {
                     Task {
                         await install {
                             try await InstallerClient.handoff(version, of: app, to: installer)
@@ -690,7 +694,7 @@ struct AppDetailsScreen: View {
                 .accessibilityHint(installer == .trollStore ? TrollStoreCompatibility.handoffNotice : "")
             }
             ForEach(registeredInstallers.compatible(format: version.packageFormat)) { installer in
-                Button {
+                appButton {
                     Task {
                         await install {
                             try await registeredInstallers.handoff(version, of: app, to: installer)

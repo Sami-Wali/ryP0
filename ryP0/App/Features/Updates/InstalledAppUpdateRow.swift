@@ -66,7 +66,7 @@ struct InstalledAppUpdateRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             if let candidate, let onOpenApp {
-                Button {
+                appButton {
                     onOpenApp(candidate)
                 } label: {
                     cardBackground
@@ -86,10 +86,10 @@ struct InstalledAppUpdateRow: View {
         .alert("Could Not Install", isPresented: Binding(
             get: { installError != nil }, set: { if !$0 { installError = nil } }
         )) {
-            Button("OK") { installError = nil }
+            appButton("OK") { installError = nil }
         } message: { Text(installError ?? "") }
         .alert("TrollStore Handoff", isPresented: $showingTrollStoreHandoff) {
-            Button("OK", role: .cancel) {}
+            appButton("OK", role: .cancel) {}
         } message: {
             Text(TrollStoreCompatibility.handoffNotice + " " + String(localized: "Return to ryP0 to rescan and check the installed version."))
         }
@@ -100,7 +100,7 @@ struct InstalledAppUpdateRow: View {
     private var cardHeader: some View {
         Group {
             if let candidate, let onOpenApp {
-                Button {
+                appButton {
                     onOpenApp(candidate)
                 } label: {
                     Group {
@@ -261,7 +261,7 @@ struct InstalledAppUpdateRow: View {
             }
             if store.isDeviceTracking, entry.status == .updateAvailable, let selected = entry.selectedCandidate,
                selected.app.browserDownloadURL == nil {
-                Button {
+                appButton {
                     Task { await install(selected, in: .trollStore) }
                 } label: {
                     InstallerActionLabel(installer: .trollStore, title: String(localized: "Update with TrollStore"))
@@ -321,7 +321,7 @@ struct InstalledAppUpdateRow: View {
 
     @ViewBuilder private var patchNotesButton: some View {
         if !entry.candidates.isEmpty {
-            Button { showingNotes = true } label: {
+            appButton { showingNotes = true } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "doc.text")
                         .font(.system(size: 10.5, weight: .semibold))
@@ -343,7 +343,7 @@ struct InstalledAppUpdateRow: View {
 
     @ViewBuilder private var updateButton: some View {
         if let selected = entry.selectedCandidate, let url = selected.app.browserDownloadURL {
-            Button("Open in Safari", systemImage: "safari") { openURL(url) }
+            appButton("Open in Safari", systemImage: "safari") { openURL(url) }
                 .font(.subheadline.weight(.bold))
                 .padding(.horizontal, 12).frame(minHeight: 44)
                 .background(.tint.opacity(0.15), in: Capsule())
@@ -372,6 +372,7 @@ struct InstalledAppUpdateRow: View {
                     fallbackForeground: Color(red: 0.11, green: 0.11, blue: 0.12), shape: Capsule()
                 ))
         }
+        .modifier(NativeControlSound())
         .disabled(entry.status != .updateAvailable || isInstalling)
         .opacity(entry.status == .updateAvailable ? 1 : 0.55)
         .accessibilityLabel("Update \(entry.installed.name)")
@@ -381,9 +382,9 @@ struct InstalledAppUpdateRow: View {
     }
 
     @ViewBuilder private func updateOptions(_ selected: InstalledUpdateCandidate, installers: [LocalIPAInstaller]) -> some View {
-        Button("Download Package", systemImage: "arrowshape.down.fill") { download(selected) }
+        appButton("Download Package", systemImage: "arrowshape.down.fill") { download(selected) }
         ForEach(installers) { installer in
-            Button {
+            appButton {
                 Task { await install(selected, in: installer) }
             } label: {
                 InstallerActionLabel(installer: installer)
@@ -398,7 +399,7 @@ struct InstalledAppUpdateRow: View {
             Menu("Other Versions", systemImage: "clock.arrow.circlepath") {
                 ForEach(history) { version in
                     Menu("\(version.displayVersion) · \(VersionChannel(version.releaseChannel).title)") {
-                        Button(version.packageDownloadTitle) { download(selected, version: version) }
+                        appButton(verbatim: version.packageDownloadTitle) { download(selected, version: version) }
                         registeredInstallerOptions(selected, version: version)
                     }
                 }
@@ -408,7 +409,7 @@ struct InstalledAppUpdateRow: View {
 
     @ViewBuilder private func registeredInstallerOptions(_ selected: InstalledUpdateCandidate, version: AppVersion) -> some View {
         ForEach(registeredInstallers.compatible(format: version.packageFormat)) { installer in
-            Button {
+            appButton {
                 Task {
                     guard !isInstalling else { return }
                     isInstalling = true
@@ -457,7 +458,7 @@ struct InstalledAppUpdateRow: View {
     private var candidatePicker: some View {
         Menu {
             ForEach(sourceOptions) { candidate in
-                Button {
+                appButton {
                     var transaction = Transaction()
                     transaction.disablesAnimations = true
                     withTransaction(transaction) {
@@ -473,7 +474,7 @@ struct InstalledAppUpdateRow: View {
                 }
             }
             Divider()
-            Button("Choose Automatically") {
+            appButton("Choose Automatically") {
                 var transaction = Transaction()
                 transaction.disablesAnimations = true
                 withTransaction(transaction) {
@@ -495,6 +496,7 @@ struct InstalledAppUpdateRow: View {
             .background(visualTheme == .ios3 ? ClassicPalette.blue.opacity(0.08) : .white.opacity(0.11), in: Capsule())
             .foregroundStyle(secondaryColor)
         }
+        .modifier(NativeControlSound())
         .transaction { $0.animation = nil }
         .accessibilityLabel("Source and channel for \(entry.installed.name)")
         .accessibilityValue(entry.selectedCandidate.map(candidateTitle) ?? String(localized: "Selection required"))

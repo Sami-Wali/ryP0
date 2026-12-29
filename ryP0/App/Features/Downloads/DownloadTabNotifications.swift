@@ -133,7 +133,7 @@ struct DownloadTabNotifications: View {
     }
 
     private func downloadsFloatingToast(isActive: Bool) -> some View {
-        Button {
+        appButton {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                 showingDownloadBanner = false
                 selectedTab = .downloads

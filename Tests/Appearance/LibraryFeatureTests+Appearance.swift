@@ -11,6 +11,78 @@ extension LibraryFeatureTests {
 
     // MARK: - Test cases
 
+    @MainActor
+    func testSwitchingThemeKeepsTheAppearancePageOpen() async throws {
+        let suite = "ryp0-settings-switch-\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(AppAppearance.winter.rawValue, forKey: "ryp0.native.appearance")
+        let catalog = CatalogStore(client: CatalogFixtureLoader(cached: nil, fresh: Data()), defaults: defaults)
+        let host = UIHostingController(rootView: ThemedSettingsHost()
+            .environmentObject(catalog).defaultAppStorage(defaults))
+        let previous = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: try XCTUnwrap(previous?.windowScene))
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; previous?.makeKeyAndVisible() }
+        func navigation(_ controller: UIViewController) -> UINavigationController? {
+            (controller as? UINavigationController) ?? controller.children.lazy.compactMap { navigation($0) }.first
+        }
+        try await Task.sleep(for: .milliseconds(900))
+        XCTAssertEqual(navigation(host)?.viewControllers.count, 2, "The Appearance page must open.")
+        for appearance in [AppAppearance.aurora, .light, .ios3, .orbit] {
+            defaults.set(appearance.rawValue, forKey: "ryp0.native.appearance")
+            try await Task.sleep(for: .milliseconds(700))
+            XCTAssertEqual(navigation(host)?.viewControllers.count, 2, "\(appearance) must not close the page.")
+            let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            try XCTUnwrap(image.pngData()).write(to: URL(fileURLWithPath: "/tmp/ryp0-settings-switch-\(appearance.rawValue).png"))
+        }
+    }
+
+    @MainActor
+    func testSettingsTilesAndAppearancePagePreview() async throws {
+        let suite = "ryp0-settings-tiles-\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(AppAccent.cyan.rawValue, forKey: "ryp0.native.accent")
+        let catalog = CatalogStore(client: CatalogFixtureLoader(cached: nil, fresh: Data()), defaults: defaults)
+        let previous = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).first(where: \.isKeyWindow)
+        let scene = try XCTUnwrap(previous?.windowScene ?? UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        for appearance in [AppAppearance.light, .dark, .aurora, .orbit, .ps3, .winter] {
+            defaults.set(appearance.rawValue, forKey: "ryp0.native.appearance")
+            let pages: [(String, CGFloat, AnyView)] = [
+                ("home", 393, AnyView(SettingsScreen())),
+                ("wide", 744, AnyView(SettingsScreen())),
+                ("page", 393, AnyView(AppNavigationStack { AppearanceSettingsScreen() })),
+                ("landscape", 1158, AnyView(AppNavigationStack { AppearanceSettingsScreen() }))]
+            for (name, width, page) in pages {
+                let host = UIHostingController(rootView: page.environmentObject(catalog)
+                    .environment(\.appVisualTheme, appearance.visualTheme)
+                    .preferredColorScheme(appearance.colorScheme).defaultAppStorage(defaults))
+                let window = UIWindow(windowScene: scene)
+                window.frame = CGRect(x: 0, y: 0, width: width, height: name == "landscape" ? 756 : 852)
+                window.rootViewController = host
+                window.makeKeyAndVisible()
+                defer { window.isHidden = true; previous?.makeKeyAndVisible() }
+                try await Task.sleep(for: .milliseconds(500))
+                let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in
+                    window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+                }
+                let attachment = XCTAttachment(image: image)
+                attachment.name = "Settings \(name) - \(appearance.title)"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+                try XCTUnwrap(image.pngData()).write(to: URL(fileURLWithPath: "/tmp/ryp0-settings-\(name)-\(appearance.rawValue).png"))
+            }
+        }
+    }
+
     @MainActor func testAppsCategoryUsesEverySavedAccentOnFirstPresentation() async throws {
         let data = Data(#"{"name":"Accent Preview","identifier":"accent-preview","apps":[{"name":"Example","bundleIdentifier":"example.accent","developerName":"Example","iconURL":"","category":"Tools","versions":[{"version":"1.0","date":"2026-10-10","size":100,"downloadURL":"https://example.com/app.ipa"}]}]}"#.utf8)
         let suite = "ryp0-accent-startup-\(UUID())"
@@ -390,5 +462,17 @@ extension LibraryFeatureTests {
         }
         XCTAssertEqual(defaults.integer(forKey: "ryp0.native.appearance"), AppAppearance.aurora.rawValue)
         XCTAssertEqual(defaults.string(forKey: "ryp0.native.accent"), AppAccent.teal.rawValue)
+    }
+}
+
+/// Applies the saved theme the way the app root does.
+private struct ThemedSettingsHost: View {
+    @AppStorage("ryp0.native.appearance") private var appearance = 0
+
+    var body: some View {
+        let selected = AppAppearance(storedValue: appearance)
+        SettingsScreen(showingAppearance: true)
+            .environment(\.appVisualTheme, selected.visualTheme)
+            .preferredColorScheme(selected.colorScheme)
     }
 }

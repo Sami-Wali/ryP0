@@ -945,6 +945,29 @@
         }
       }
     },
+    "Add an app. Get every update." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أضف تطبيقك،\nوتحديثاته علينا"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add an app.\nGet every update."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリを追加、\n更新はおまかせ"
+          }
+        }
+      }
+    },
     "Add App" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2500,6 +2523,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bundle ID"
+          }
+        }
+      }
+    },
+    "Button Sound Style" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نمط صوت الأزرار"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Button Sound Style"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ボタンの操作音の種類"
+          }
+        }
+      }
+    },
+    "Button Sounds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أصوات الأزرار"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Button Sounds"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ボタンの操作音"
           }
         }
       }
@@ -7303,6 +7372,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "IPAファイル"
+          }
+        }
+      }
+    },
+    "IPA first" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏IPA أولاً"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPA first"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPAを優先"
           }
         }
       }
@@ -15111,6 +15203,29 @@
         }
       }
     },
+    "TIPA first" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏TIPA أولاً"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TIPA first"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TIPAを優先"
+          }
+        }
+      }
+    },
     "TIPA first · TrollStore" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16401,6 +16516,29 @@
         }
       }
     },
+    "What's New" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الجديد"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What's New"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新機能"
+          }
+        }
+      }
+    },
     "What's New in %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16420,29 +16558,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@の新機能"
-          }
-        }
-      }
-    },
-    "Which app is missing?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أي تطبيق ينقصنا؟"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Which app is missing?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "追加してほしいアプリは？"
           }
         }
       }
