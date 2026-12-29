@@ -19,6 +19,7 @@ enum MenuIcons {
     static let altStore = load("altstore-symbol")
     static let sideStore = load("sidestore-symbol")
     static let zeus = load("Zeus-symbol")
+    static let feather = load("feather-symbol")
 
     static func icon(for installer: LocalIPAInstaller, style: InstallerIconStyle = .colored) -> UIImage? {
         if style == .original { return originalIcons[installer] }
@@ -37,6 +38,7 @@ enum MenuIcons {
         case .altStore: "altstore-icon"
         case .sideStore: "sidestore-icon"
         case .zeus: "zeus-icon"
+        case .feather: "feather-icon"
         }
         return UIImage(named: name)?.withRenderingMode(.alwaysOriginal)
     }
@@ -57,6 +59,7 @@ enum MenuIcons {
         case .altStore: altStore
         case .sideStore: sideStore
         case .zeus: zeus
+        case .feather: feather
         }
     }
 

@@ -8,7 +8,8 @@ struct InstallerCompatibilitySection: View {
 
     private let destinations: [LocalIPAInstaller] = [
         .altStore, .sideStore, .strata, .liveContainer,
-        .zeus, .zContainer, .kagura, .trollStore
+        .zeus, .zContainer, .kagura, .trollStore,
+        .feather
     ]
 
     var body: some View {

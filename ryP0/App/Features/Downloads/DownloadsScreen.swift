@@ -8,6 +8,7 @@ struct DownloadsScreen: View {
     // MARK: - Dependencies and State
 
     @Environment(\.appVisualTheme) private var visualTheme
+    @Environment(\.appCompactTabHeader) private var compactTabHeader
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .subheadline) private var savedActionIconSize: CGFloat = 16
     @AppStorage("ryp0.native.accent") private var accent = AppAccent.blue.rawValue
@@ -68,6 +69,7 @@ struct DownloadsScreen: View {
             }
             .modifier(AppThemedScreen())
             .navigationTitle("Downloads")
+            .navigationBarTitleDisplayMode(compactTabHeader || visualTheme == .ios3 ? .inline : .automatic)
             .background {
                 if !visualTheme.usesCustomCanvas {
                     AppCanvasBackground().ignoresSafeArea()

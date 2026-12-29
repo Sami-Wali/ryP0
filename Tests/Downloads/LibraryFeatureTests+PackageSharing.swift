@@ -97,8 +97,8 @@ extension LibraryFeatureTests {
         }
         let saved = try await store.download(url: "https://example.com/app.ipa", name: "Example", progress: { _, _ in })
         let record = try XCTUnwrap(store.records.first)
-        XCTAssertEqual(LocalIPAInstaller.allCases.map(\.title), ["Install in Kagura", "Install with TrollStore", "Install in LiveContainer", "Install in Strata", "Install in zContainer", "Install in AltStore", "Install in SideStore", "Install in Zeus"])
-        let symbols = [MenuIcons.kagura, MenuIcons.trollStore, MenuIcons.liveContainer, MenuIcons.strata, MenuIcons.zContainer, MenuIcons.altStore, MenuIcons.sideStore, MenuIcons.zeus]
+        XCTAssertEqual(LocalIPAInstaller.allCases.map(\.title), ["Install in Kagura", "Install with TrollStore", "Install in LiveContainer", "Install in Strata", "Install in zContainer", "Install in AltStore", "Install in SideStore", "Install in Zeus", "Install in Feather"])
+        let symbols = [MenuIcons.kagura, MenuIcons.trollStore, MenuIcons.liveContainer, MenuIcons.strata, MenuIcons.zContainer, MenuIcons.altStore, MenuIcons.sideStore, MenuIcons.zeus, MenuIcons.feather]
         for (installer, symbol) in zip(LocalIPAInstaller.allCases, symbols) {
             XCTAssertTrue(try XCTUnwrap(MenuIcons.icon(for: installer)) === XCTUnwrap(symbol))
             let share = try DownloadedPackageShare(recordID: record.id, downloads: store, installer: installer)

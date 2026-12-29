@@ -1497,6 +1497,29 @@
         }
       }
     },
+    "App link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رابط التطبيق"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App link"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリのリンク"
+          }
+        }
+      }
+    },
     "App name" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3732,7 +3755,27 @@
 
     },
     "Connect from a compatible installer app." : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتصل من خلال تطبيق تثبيت متوافق."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect from a compatible installer app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対応するインストーラアプリから接続してください。"
+          }
+        }
+      }
     },
     "Connect installer?" : {
 
@@ -3787,7 +3830,27 @@
       }
     },
     "Connected Installers" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المثبّتات المتصلة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected Installers"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続済みのインストーラ"
+          }
+        }
+      }
     },
     "Connection" : {
       "extractionState" : "manual",
@@ -3943,6 +4006,29 @@
         }
       }
     },
+    "Copy the app's link first, then paste it here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انسخ رابط التطبيق أولًا، ثم الصقه هنا."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy the app's link first, then paste it here."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先にアプリのリンクをコピーしてから、ここに貼り付けてください。"
+          }
+        }
+      }
+    },
     "Could not download this icon." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4082,7 +4168,27 @@
       }
     },
     "Could not open the provider. Open or reinstall it, then choose Connect to ryP0." : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر فتح تطبيق المثبّت. افتحه أو أعد تثبيته، ثم اختر الاتصال بـ ryP0."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not open the provider. Open or reinstall it, then choose Connect to ryP0."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インストーラアプリを開けませんでした。アプリを開くか再インストールして、「ryP0に接続」を選択してください。"
+          }
+        }
+      }
     },
     "Could not open the shortcut link." : {
       "extractionState" : "manual",
@@ -4844,7 +4950,27 @@
       }
     },
     "Disconnect" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قطع الاتصال"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続を解除"
+          }
+        }
+      }
     },
     "Disconnect Folder" : {
       "extractionState" : "manual",
@@ -4870,7 +4996,27 @@
       }
     },
     "Disconnected" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "غير متصل"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnected"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未接続"
+          }
+        }
+      }
     },
     "Distribution" : {
       "extractionState" : "manual",
@@ -5641,6 +5787,29 @@
         }
       }
     },
+    "Feather Is Here" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وصل Feather"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feather Is Here"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Featherに対応"
+          }
+        }
+      }
+    },
     "Files" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5688,7 +5857,27 @@
       }
     },
     "Forget %@" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نسيان %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を削除"
+          }
+        }
+      }
     },
     "GET" : {
       "comment" : "A button label that says \"GET\" (e.g. \"GET from App Store\").",
@@ -6473,6 +6662,29 @@
         }
       }
     },
+    "Improved Interface" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "واجهة محسّنة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Improved Interface"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インターフェイスの改善"
+          }
+        }
+      }
+    },
     "Include both the GitHub owner and project name." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6722,6 +6934,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "バージョン%@をインストール"
+          }
+        }
+      }
+    },
+    "Install with Feather" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التثبيت عبر Feather"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install with Feather"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Featherでインストール"
           }
         }
       }
@@ -7325,6 +7560,29 @@
         }
       }
     },
+    "Lag Fixes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حل مشاكل اللاق"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lag Fixes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動作の遅延を修正"
+          }
+        }
+      }
+    },
     "Language" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7436,6 +7694,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最新のアップデート"
+          }
+        }
+      }
+    },
+    "Leave these blank to use the project name from your link." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتركها فارغة لاستخدام اسم المشروع من الرابط."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave these blank to use the project name from your link."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空欄の場合は、リンクのプロジェクト名を使用します。"
           }
         }
       }
@@ -7808,6 +8089,9 @@
         }
       }
     },
+    "Loading description…" : {
+
+    },
     "Loading screenshot" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7855,7 +8139,50 @@
       }
     },
     "Manage %@" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إدارة %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を管理"
+          }
+        }
+      }
+    },
+    "Manage additional installers on their own page in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أدر المثبّتات الإضافية من صفحتها المخصصة في الإعدادات."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage additional installers on their own page in Settings."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定の専用ページでその他のインストーラを管理できます。"
+          }
+        }
+      }
     },
     "Manage Sources" : {
       "extractionState" : "manual",
@@ -7991,6 +8318,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "名前とメモは任意です。空欄の場合はリンク先のプロジェクト名が使われます。推奨カテゴリを選択してください。管理者が公開前にアプリを確認します。"
+          }
+        }
+      }
+    },
+    "Native Search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "البحث المدمج"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Search"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ネイティブ検索"
           }
         }
       }
@@ -8154,6 +8504,9 @@
           }
         }
       }
+    },
+    "No description available." : {
+
     },
     "No downloadable versions are listed." : {
       "extractionState" : "manual",
@@ -9086,6 +9439,29 @@
         }
       }
     },
+    "Other Installers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مثبّتات أخرى"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other Installers"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他のインストーラ"
+          }
+        }
+      }
+    },
     "Other IPA installers via Download IPA and Share" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9197,6 +9573,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "クリップボードから貼り付け"
+          }
+        }
+      }
+    },
+    "Paste its link to request it. An administrator reviews every request before publishing." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الصق رابطه لطلبه. يراجع المشرف كل طلب قبل نشره."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste its link to request it. An administrator reviews every request before publishing."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンクを貼り付けてリクエストできます。公開前に管理者がすべて確認します。"
+          }
+        }
+      }
+    },
+    "Paste Link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لصق الرابط"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste Link"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンクを貼り付け"
           }
         }
       }
@@ -9625,6 +10047,29 @@
         }
       }
     },
+    "Pull down in Apps to reveal the same native search field as Updates." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسحب لأسفل في التطبيقات لإظهار حقل البحث المدمج نفسه الموجود في التحديثات."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull down in Apps to reveal the same native search field as Updates."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリ画面を下に引いて、アップデート画面と同じネイティブ検索フィールドを表示できます。"
+          }
+        }
+      }
+    },
     "Purple" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9856,7 +10301,27 @@
       }
     },
     "Reconnect" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إعادة الاتصال"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再接続"
+          }
+        }
+      }
     },
     "Reconnect folder" : {
       "extractionState" : "manual",
@@ -9882,7 +10347,27 @@
       }
     },
     "Reconnect installer" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إعادة توصيل المثبّت"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect installer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インストーラに再接続"
+          }
+        }
+      }
     },
     "Red" : {
       "extractionState" : "manual",
@@ -9903,6 +10388,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "レッド"
+          }
+        }
+      }
+    },
+    "Refined app cards, tab bar, and search." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحسينات على بطاقات التطبيقات وشريط التبويبات والبحث."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refined app cards, tab bar, and search."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリカード、タブバー、検索を改良しました。"
           }
         }
       }
@@ -11717,6 +12225,29 @@
         }
       }
     },
+    "Send apps straight to Feather, then sign and install them there." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أرسل التطبيقات مباشرةً إلى Feather، ثم وقّعها وثبّتها من هناك."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send apps straight to Feather, then sign and install them there."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリを直接Featherに送り、そこで署名してインストールできます。"
+          }
+        }
+      }
+    },
     "Send Request" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12456,6 +12987,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "よりスムーズなブラウジング"
+          }
+        }
+      }
+    },
+    "Smoother scrolling, searching, and tab switching." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تمرير وبحث وتنقل أكثر سلاسة بين التبويبات."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smoother scrolling, searching, and tab switching."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スクロール、検索、タブの切り替えがよりスムーズになりました。"
           }
         }
       }
@@ -14465,6 +15019,29 @@
         }
       }
     },
+    "This type of link needs a name and a description." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا النوع من الروابط يحتاج إلى اسم ووصف."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This type of link needs a name and a description."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この種類のリンクには名前と説明が必要です。"
+          }
+        }
+      }
+    },
     "This version does not have a valid HTTPS IPA or TIPA download link." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15225,7 +15802,27 @@
       }
     },
     "Use Connect to ryP0 in the provider to register again." : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استخدم خيار الاتصال بـ ryP0 في تطبيق المثبّت لإعادة التسجيل."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Connect to ryP0 in the provider to register again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インストーラアプリで「ryP0に接続」を選択して再登録してください。"
+          }
+        }
+      }
     },
     "Use the official GitHub repository" : {
       "extractionState" : "manual",
@@ -15804,6 +16401,29 @@
         }
       }
     },
+    "Which app is missing?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أي تطبيق ينقصنا؟"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which app is missing?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加してほしいアプリは？"
+          }
+        }
+      }
+    },
     "Winter" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15823,6 +16443,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "冬"
+          }
+        }
+      }
+    },
+    "Works with GitHub projects, app sources, IPA links, and Telegram channels." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يدعم مشاريع GitHub ومصادر التطبيقات وروابط IPA وقنوات Telegram."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Works with GitHub projects, app sources, IPA links, and Telegram channels."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHubプロジェクト、アプリソース、IPAリンク、Telegramチャンネルに対応しています。"
           }
         }
       }

@@ -7,11 +7,14 @@ struct RequestAppScreen: View {
     // MARK: - Dependencies and State
 
     @Environment(\.appVisualTheme) private var visualTheme
+    @Environment(\.appCompactTabHeader) private var compactTabHeader
     @Environment(\.appTabIsActive) private var isTabActive
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("ryp0.native.accent") private var savedAccent = AppAccent.blue.rawValue
     @EnvironmentObject private var catalog: CatalogStore
     @StateObject private var requester = RequestUserSession.shared
     @State private var draft = AppRequestDraft()
-    @State private var draftsByMethod: [AppRequestMethod: AppRequestDraft] = [:]
     @State private var requestCategories = ["Tools", "Sideloading", "Games", "Social", "EMU", "Movies"]
     @State private var isSubmitting = false
     @State private var isExtracting = false
@@ -22,7 +25,8 @@ struct RequestAppScreen: View {
     @State private var sourceSelection = SourceAppRequestSelection()
     @State private var batchCompleted = 0
     @State private var batchTotal = 0
-    @State private var guidelinesExpanded = false
+    @State private var showingGuidelines = false
+    @State private var formWidth: CGFloat = 0
     @FocusState private var focusedField: Field?
 
     // MARK: - Initialization
@@ -32,9 +36,25 @@ struct RequestAppScreen: View {
         _sourceSelection = State(initialValue: sourceSelection)
     }
 
+    /// Keeps the form and its button together in the middle of wide screens.
+    private static let readableWidth: CGFloat = 600
+
     private enum Field { case source, name, description, search }
 
     private var isBusy: Bool { isSubmitting || isExtracting || requester.isSigningIn }
+    private var accent: AppAccent { visualTheme.accent(AppAccent(rawValue: savedAccent) ?? .blue) }
+    /// Space Gray looks disabled on controls, so it borrows the theme's own highlight.
+    private var controlColor: Color {
+        guard accent == .spaceGray else { return accent.color }
+        return switch visualTheme {
+        case .winter: WinterPalette.ice
+        case .aurora: AuroraPalette.mint
+        case .orbit: OrbitPalette.cyan
+        case .ps3: PS3Palette(accent: accent).highlight
+        case .standard, .ios3: .primary
+        }
+    }
+    private var hasLink: Bool { !draft.sourceURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var isSourceRequest: Bool { draft.method == .repository }
     private var hasLoadedSource: Bool {
         isSourceRequest && validSource != nil && sourceSelection.sourceURL == validSource
@@ -60,72 +80,45 @@ struct RequestAppScreen: View {
     var body: some View {
         AppNavigationStack {
             Form {
+                // The empty page only asks for a link; the rest follows from it.
+                if !hasLink { heroSection }
                 Group {
-                Section {
-                    Label("Suggest an app for the ryP0 catalog. An administrator reviews each request before publishing it.",
-                          systemImage: "person.crop.circle.badge.checkmark")
-                        .foregroundStyle(.secondary)
-                    if !AppRequestClient.shared.isConfigured {
-                        Label("App requests are currently unavailable in this build.", systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.secondary)
+                    linkSection
+                    if hasLink {
+                        if isSourceRequest {
+                            if hasLoadedSource { sourceAppsSection }
+                        } else {
+                            requestDetailsSection
+                        }
                     }
-                }
-
-                accountSection
-
-                requestGuidelinesSection
-
-                Section {
-                    AppMenuPicker("Request from", value: Text(draft.method.label),
-                                  selection: Binding(get: { draft.method }, set: selectMethod)) {
-                        ForEach(AppRequestMethod.allCases) { Text($0.label).tag($0) }
-                    }
-                    .accessibilityIdentifier("request.method")
-                    HStack(spacing: 0) {
-                        TextField(sourcePrompt, text: Binding(get: { draft.sourceURL }, set: changeSource))
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .keyboardType(.URL)
-                            .focused($focusedField, equals: .source)
-                            .accessibilityIdentifier("request.source")
-                        SourceLinkButtons(text: Binding(get: { draft.sourceURL }, set: changeSource))
-                    }
-                    .modifier(SourceLinkRowLayout())
-                    if hasLoadedSource {
-                        Button("Reload Source") { beginExtraction() }
-                            .disabled(validSource == nil)
-                    }
-                } header: {
-                    Text("Source")
-                } footer: {
-                    if focusedField != .source, !draft.sourceURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                       validSource == nil {
-                        Text(sourceError).foregroundStyle(.red)
-                    }
-                }
-
-                if hasLoadedSource { sourceAppsSection }
-
-                if !isSourceRequest { requestDetailsSection }
+                    accountSection
                 }
                 .modifier(AppThemedRows())
             }
+            .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: hasLink)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: draft.method)
             .modifier(AppClassicFormLayout())
+            .modifier(RequestReadableWidth(width: formWidth, maximum: Self.readableWidth))
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { formWidth = $0 }
             .modifier(AppThemedScreen())
             .disabled(isBusy)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Request App")
+            .navigationBarTitleDisplayMode(compactTabHeader || visualTheme == .ios3 ? .inline : .automatic)
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { focusedField = nil; showingGuidelines = true } label: {
+                        toolbarIcon("questionmark")
+                    }
+                    .accessibilityLabel("Request Guidelines")
+                    .accessibilityIdentifier("request.guidelines")
+                }
+                .appToolbarBackground(visualTheme)
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
                         MyRequestsScreen()
                     } label: {
-                        Image(systemName: "tray")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(visualTheme == .ios3 ? Color.white : Color.accentColor)
-                            .modifier(AppToolbarLabel())
-                            .frame(width: visualTheme == .ios3 ? 44 : 34,
-                                   height: visualTheme == .ios3 ? 44 : 34)
+                        toolbarIcon("tray")
                     }
                     .accessibilityLabel("My Requests")
                     .accessibilityHint("View your submitted app requests and administrator replies")
@@ -135,8 +128,11 @@ struct RequestAppScreen: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    let waiting = !needsAppSelection && (retryUntil.map { $0 > context.date } ?? false)
+                    let waiting = hasLink && !needsAppSelection && (retryUntil.map { $0 > context.date } ?? false)
                     VStack(spacing: 8) {
+                        if hasLink, let error = requester.error {
+                            Text(error).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center)
+                        }
                         if waiting, let retryUntil {
                             Text("Try again in \(max(1, Int(ceil(retryUntil.timeIntervalSince(context.date))))) seconds")
                                 .font(.footnote).foregroundStyle(.secondary)
@@ -152,27 +148,28 @@ struct RequestAppScreen: View {
                             }
                             Button {
                                 focusedField = nil
-                                if !requester.canSubmit { Task { await requester.signIn() } }
+                                if !hasLink { pasteLink() }
+                                else if !requester.canSubmit { Task { await requester.signIn() } }
                                 else if needsAppSelection { beginExtraction() }
                                 else { Task { await sendRequest() } }
                             } label: {
                                 HStack {
                                     if isBusy { ProgressView() }
+                                    else if !hasLink { Image(systemName: "doc.on.clipboard") }
                                     Text(submitTitle)
                                 }
                                 .frame(maxWidth: .infinity)
                             }
-                            .modifier(AppGlassProminentButton())
-                            .buttonBorderShape(.capsule)
+                            .modifier(RequestMainButton(color: controlColor))
                             .controlSize(.large)
-                            .disabled(isBusy || !AppRequestClient.shared.isConfigured
-                                      || requester.credential?.user.banned == true
-                                      || (requester.canSubmit && (waiting || (needsAppSelection ? validSource == nil : !canSubmit))))
+                            .disabled(isBusy || (hasLink && !canPerformLinkAction(waiting: waiting)))
                             .accessibilityIdentifier("request.submit")
                         }
                     }
+                    .frame(maxWidth: visualTheme == .ios3 ? .infinity : Self.readableWidth)
                     .padding(.horizontal, visualTheme == .ios3 ? 12 : 20)
                     .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity)
                     .modifier(AppBottomActionSurface())
                     // Keep this container enabled so a disabled Send Request
                     // button still lets the user drag down to hide the keyboard.
@@ -202,6 +199,7 @@ struct RequestAppScreen: View {
             .onChange(of: isTabActive) { _, active in
                 if !active { focusedField = nil; cancelExtraction(); requester.cancelSignIn() }
             }
+            .sheet(isPresented: $showingGuidelines) { RequestGuidelinesSheet() }
             .alert("App Request", isPresented: Binding(
                 get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } }
             )) {
@@ -212,81 +210,142 @@ struct RequestAppScreen: View {
 
     // MARK: - Supporting Views and Actions
 
-    private var accountSection: some View {
-                Section {
-                    if let credential = requester.credential, credential.isValid {
-                        Label("@\(credential.user.login)", systemImage: "person.crop.circle")
-                        if credential.user.banned {
-                            Text("This account is blocked from sending app requests.").foregroundStyle(.red)
-                        }
-                        Button("Sign Out", role: .destructive) { Task { await requester.signOut() } }
-                    } else {
-                        Button { focusedField = nil; Task { await requester.signIn() } } label: {
-                            HStack {
-                                Image("github-symbol").renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22)
-                                Text("Sign in with GitHub")
-                                if requester.isSigningIn { ProgressView() }
-                            }
-                        }
-                        .accessibilityIdentifier("request.sign-in")
-                    }
-                    if let error = requester.error { Text(error).font(.footnote).foregroundStyle(.red) }
-                } header: {
-                    Text("GitHub Account")
-                } footer: {
-                    Text("Sign in to send requests.")
-                }
+    private func toolbarIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(visualTheme == .ios3 ? Color.white : Color.accentColor)
+            .modifier(AppToolbarLabel())
+            .frame(width: visualTheme == .ios3 ? 44 : 34,
+                   height: visualTheme == .ios3 ? 44 : 34)
     }
 
-    private var requestGuidelinesSection: some View {
+    private var heroSection: some View {
         Section {
-            DisclosureGroup(isExpanded: $guidelinesExpanded) {
-                Label {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Use the official GitHub repository")
-                            .font(.headline)
-                        Text("Ensures reliable and automated updates.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                } icon: {
-                    Image(systemName: "arrow.up.forward.app")
-                        .foregroundStyle(Color.accentColor)
-                }
-                Label {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Search before submitting")
-                            .font(.headline)
-                        Text("Duplicate or spam requests may result in submission restrictions.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                }
-                Label {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("App Source JSON as fallback")
-                            .font(.headline)
-                        Text("Only use JSON sources if no direct GitHub repo is available.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                } icon: {
-                    Image(systemName: "doc.text.magnifyingglass")
-                        .foregroundStyle(.secondary)
-                }
-            } label: {
-                Text("Request Guidelines")
-                    .font(.headline)
-                    .foregroundStyle(.primary)
+            VStack(spacing: 10) {
+                Image(systemName: "plus")
+                    .font(.system(size: 36, weight: .bold))
+                    .foregroundStyle(controlColor)
+                    .frame(width: 84, height: 84)
+                    .modifier(RequestSelectionSurface(color: controlColor, selected: true,
+                                                      shape: RoundedRectangle(cornerRadius: 20, style: .continuous)))
+                    .frame(height: 168)
+                    .background { OnboardingRingsView(tintColor: controlColor).scaleEffect(0.75) }
+                    .accessibilityHidden(true)
+                Text("Which app is missing?")
+                    .font(.system(.title, design: .rounded, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+                Text("Paste its link to request it. An administrator reviews every request before publishing.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
-            .accessibilityIdentifier("request.guidelines")
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
+        }
+    }
+
+    private var linkSection: some View {
+        Section {
+            HStack(spacing: 8) {
+                Image(systemName: "link")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(controlColor)
+                    .accessibilityHidden(true)
+                TextField(hasLink ? sourcePrompt : String(localized: "App link"),
+                          text: Binding(get: { draft.sourceURL }, set: changeSource))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .submitLabel(.done)
+                    .focused($focusedField, equals: .source)
+                    .accessibilityIdentifier("request.source")
+                SourceLinkButtons(text: Binding(get: { draft.sourceURL }, set: changeSource))
+            }
+            .modifier(SourceLinkRowLayout())
+            if hasLink {
+                methodPicker
+                if hasLoadedSource {
+                    Button("Reload Source") { beginExtraction() }
+                        .disabled(validSource == nil)
+                }
+            }
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                if !hasLink {
+                    Text("Works with GitHub projects, app sources, IPA links, and Telegram channels.")
+                } else if focusedField != .source, validSource == nil {
+                    Text(sourceError).foregroundStyle(.red)
+                }
+                if !AppRequestClient.shared.isConfigured {
+                    Label("App requests are currently unavailable in this build.", systemImage: "exclamationmark.triangle")
+                }
+            }
+        }
+    }
+
+    /// The type follows the link; tapping another one corrects a wrong guess.
+    private var methodPicker: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8),
+                                 count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: 8) {
+            ForEach(AppRequestMethod.allCases) { method in
+                let selected = method == draft.method
+                Button { selectMethod(method) } label: {
+                    VStack(spacing: 5) {
+                        methodIcon(method).frame(width: 20, height: 20)
+                        Text(verbatim: method.shortLabel)
+                            .font(.caption.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .foregroundStyle(selected ? Color.primary : Color.secondary)
+                    .modifier(RequestSelectionSurface(color: controlColor, selected: selected,
+                                                      shape: RoundedRectangle(cornerRadius: 12, style: .continuous)))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(method.label)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("request.method.\(method.rawValue)")
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Request from")
+        .accessibilityIdentifier("request.method")
+    }
+
+    @ViewBuilder private func methodIcon(_ method: AppRequestMethod) -> some View {
+        switch method {
+        case .github: Image("github-symbol").renderingMode(.template).resizable().scaledToFit()
+        case .repository: Image(systemName: "square.stack.3d.up.fill")
+        case .directURL: Image(systemName: "shippingbox.fill")
+        case .telegram: Image(systemName: "paperplane.fill")
+        }
+    }
+
+    /// Signing in happens from the main button, so only a signed-in account needs a row.
+    @ViewBuilder private var accountSection: some View {
+        if let credential = requester.credential, credential.isValid {
+            Section {
+                HStack {
+                    Label("@\(credential.user.login)", systemImage: "person.crop.circle")
+                    Spacer()
+                    Button("Sign Out", role: .destructive) { Task { await requester.signOut() } }
+                        .buttonStyle(.borderless)
+                }
+            } footer: {
+                if credential.user.banned {
+                    Text("This account is blocked from sending app requests.").foregroundStyle(.red)
+                }
+            }
         }
     }
 
     private var submitTitle: String {
+        if !hasLink { return String(localized: "Paste Link") }
         if requester.isSigningIn { return String(localized: "Signing in…") }
         if requester.credential?.user.banned == true { return String(localized: "Requests Blocked") }
         if !requester.canSubmit { return String(localized: "Sign in with GitHub") }
@@ -300,7 +359,26 @@ struct RequestAppScreen: View {
         return String(localized: "Send Request")
     }
 
-    private var requestDetailsSection: some View {
+    @ViewBuilder private var requestDetailsSection: some View {
+        Section {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(requestCategories, id: \.self) { category in
+                            categoryChip(category).id(category)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+                }
+                .onAppear { proxy.scrollTo(draft.category) }
+            }
+            .listRowInsets(EdgeInsets())
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("request.category")
+        } header: {
+            Text("Suggested category")
+        }
         Section {
             TextField(draft.method == .github ? "App name (optional)" : "App name", text: $draft.name)
                 .focused($focusedField, equals: .name)
@@ -316,15 +394,29 @@ struct RequestAppScreen: View {
             if draft.name.utf16.count > 120 {
                 Text("Shorten the app name to 120 characters.").font(.footnote).foregroundStyle(.red)
             }
-            categoryPicker(selection: $draft.category)
-                .accessibilityIdentifier("request.category")
         } header: {
             Text("Request Details")
         } footer: {
             Text(draft.method == .github
-                 ? "Name and notes are optional. If left blank, the project name from your link identifies the request. Choose a suggested category; the administrator reviews the app before publishing."
-                 : "A name, description and suggested category are required. The administrator makes the final publishing and update choices.")
+                 ? "Leave these blank to use the project name from your link."
+                 : "This type of link needs a name and a description.")
         }
+    }
+
+    private func categoryChip(_ category: String) -> some View {
+        let selected = category == draft.category
+        return Button { draft.category = category } label: {
+            Text(category)
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .foregroundStyle(selected ? Color.primary : Color.secondary)
+                .modifier(RequestSelectionSurface(color: controlColor, selected: selected, shape: Capsule()))
+                .frame(minHeight: 44)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func categoryPicker(selection: Binding<String>) -> some View {
@@ -427,14 +519,28 @@ struct RequestAppScreen: View {
     private func changeSource(_ text: String) {
         if isSourceRequest && draft.sourceURL != text { sourceSelection = SourceAppRequestSelection() }
         draft.changeSource(text)
+        if let method = AppRequestMethod.detected(from: text) { draft.method = method }
     }
 
     private func selectMethod(_ method: AppRequestMethod) {
         guard !isBusy, method != draft.method else { return }
-        draftsByMethod[draft.method] = draft
-        var next = draftsByMethod[method] ?? AppRequestDraft(method: method, category: draft.category)
-        if !requestCategories.contains(next.category) { next.category = requestCategories.first ?? "" }
-        draft = next
+        draft.method = method
+    }
+
+    private func pasteLink() {
+        let clipboard = UIPasteboard.general
+        let text = (clipboard.string ?? clipboard.url?.absoluteString ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else {
+            alertMessage = String(localized: "Copy the app's link first, then paste it here.")
+            return
+        }
+        changeSource(text)
+    }
+
+    private func canPerformLinkAction(waiting: Bool) -> Bool {
+        guard AppRequestClient.shared.isConfigured, requester.credential?.user.banned != true else { return false }
+        guard requester.canSubmit else { return true }
+        return !waiting && (needsAppSelection ? validSource != nil : canSubmit)
     }
 
     private func refreshCategories() async {
@@ -476,7 +582,6 @@ struct RequestAppScreen: View {
             }
             let submission = try draft.submission.validated(requireSelectedApp: true)
             let receipt = try await AppRequestClient.shared.submit(submission, requester: credential)
-            draftsByMethod.removeValue(forKey: draft.method)
             draft = AppRequestDraft(method: draft.method, category: draft.category)
             alertMessage = receipt.duplicate
                 ? String(localized: "This request was already received. Request #\(receipt.id) is available for administrator review.")
@@ -526,5 +631,110 @@ struct RequestAppScreen: View {
         extractionTask?.cancel()
         extractionTask = nil
         isExtracting = false
+    }
+}
+
+// MARK: - Request Control Styles
+
+/// A soft wash and outline mark the selection without a heavy block of color.
+private struct RequestSelectionSurface<Surface: InsettableShape>: ViewModifier {
+    let color: Color
+    let selected: Bool
+    let shape: Surface
+
+    func body(content: Content) -> some View {
+        content
+            .background(selected ? AnyShapeStyle(color.opacity(0.18)) : AnyShapeStyle(Color(uiColor: .quaternarySystemFill)), in: shape)
+            .overlay { shape.strokeBorder(color.opacity(selected ? 0.65 : 0), lineWidth: 1.5) }
+    }
+}
+
+/// Tinted glass lets the theme show through; the classic theme keeps its own button.
+private struct RequestMainButton: ViewModifier {
+    @Environment(\.appVisualTheme) private var theme
+    let color: Color
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if theme == .ios3 { content.buttonStyle(ClassicButtonStyle()) }
+        else { content.buttonStyle(GlassStyle(color: color)) }
+    }
+
+    private struct GlassStyle: ButtonStyle {
+        @Environment(\.isEnabled) private var isEnabled
+        let color: Color
+
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .modifier(AppGlassActionSurface(tint: color.opacity(0.32),
+                                                fallbackFill: AnyShapeStyle(color.opacity(0.28)),
+                                                fallbackForeground: .primary, shape: Capsule()))
+                .opacity(!isEnabled ? 0.45 : configuration.isPressed ? 0.8 : 1)
+        }
+    }
+}
+
+private struct RequestReadableWidth: ViewModifier {
+    @Environment(\.appVisualTheme) private var theme
+    let width: CGFloat
+    let maximum: CGFloat
+
+    @ViewBuilder func body(content: Content) -> some View {
+        // The classic theme already sets its own margins.
+        if theme == .ios3 { content }
+        else { content.contentMargins(.horizontal, width > maximum + 40 ? (width - maximum) / 2 : nil, for: .scrollContent) }
+    }
+}
+
+// MARK: - Request Guidelines
+
+private struct RequestGuidelinesSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Group {
+                    row("Use the official GitHub repository", detail: "Ensures reliable and automated updates.",
+                        icon: "arrow.up.forward.app", tint: .accentColor)
+                    row("Search before submitting", detail: "Duplicate or spam requests may result in submission restrictions.",
+                        icon: "exclamationmark.triangle.fill", tint: .orange)
+                    row("App Source JSON as fallback", detail: "Only use JSON sources if no direct GitHub repo is available.",
+                        icon: "doc.text.magnifyingglass", tint: .secondary)
+                }
+                .modifier(AppThemedRows())
+            }
+            .modifier(AppThemedScreen())
+            .navigationTitle("Request Guidelines")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func row(_ title: LocalizedStringKey, detail: LocalizedStringKey, icon: String, tint: Color) -> some View {
+        Label {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.headline)
+                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: icon).foregroundStyle(tint)
+        }
+    }
+}
+
+private extension AppRequestMethod {
+    /// Product and format names stay the same in every language.
+    var shortLabel: String {
+        switch self {
+        case .github: "GitHub"
+        case .repository: "JSON"
+        case .directURL: "IPA"
+        case .telegram: "Telegram"
+        }
     }
 }

@@ -12,11 +12,29 @@ private struct AppSharesWinterBackgroundKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+// Legacy iPad tabs use an inline toolbar. Modern iPad tabs coordinate
+// the native toolbar and large navigation title with the top tab bar.
+private struct AppCompactTabHeaderKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+enum AppTabHeaderLayout {
+    static func prefersCompactTitle(isPad: Bool, sizeClass: UserInterfaceSizeClass?,
+                                    hasTopTabs: Bool, usesModernTabs: Bool = false) -> Bool {
+        isPad && sizeClass == .regular && hasTopTabs && !usesModernTabs
+    }
+}
+
 // MARK: - Environment Values
 
 extension EnvironmentValues {
 
     // MARK: - Properties
+
+    var appCompactTabHeader: Bool {
+        get { self[AppCompactTabHeaderKey.self] }
+        set { self[AppCompactTabHeaderKey.self] = newValue }
+    }
 
     var appHasNavigationCanvas: Bool {
         get { self[AppHasNavigationCanvasKey.self] }

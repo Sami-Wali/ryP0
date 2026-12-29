@@ -31,6 +31,21 @@ final class CatalogRefreshTests: XCTestCase {
 
     // MARK: - Test cases
 
+    func testCompactTabHeaderIsLimitedToRegularIPadWithTopTabs() {
+        XCTAssertTrue(AppTabHeaderLayout.prefersCompactTitle(isPad: true, sizeClass: .regular, hasTopTabs: true))
+        XCTAssertFalse(AppTabHeaderLayout.prefersCompactTitle(isPad: true, sizeClass: .compact, hasTopTabs: true))
+        XCTAssertFalse(AppTabHeaderLayout.prefersCompactTitle(isPad: true, sizeClass: .regular, hasTopTabs: false))
+        XCTAssertFalse(AppTabHeaderLayout.prefersCompactTitle(isPad: false, sizeClass: .regular, hasTopTabs: true))
+        XCTAssertFalse(AppTabHeaderLayout.prefersCompactTitle(isPad: true, sizeClass: nil, hasTopTabs: true))
+    }
+
+    func testModernIPadTabsKeepNativeLargeTitle() {
+        XCTAssertFalse(AppTabHeaderLayout.prefersCompactTitle(isPad: true, sizeClass: .regular,
+                                                              hasTopTabs: true, usesModernTabs: true))
+        XCTAssertFalse(AppTabHeaderLayout.prefersCompactTitle(isPad: false, sizeClass: .compact,
+                                                              hasTopTabs: false, usesModernTabs: false))
+    }
+
     @MainActor func testUnchangedPullRefreshDoesNotInvalidateOrReplayTheVisibleCatalog() async throws {
         let loader = CatalogFixtureLoader(cached: try data(version: "old"), fresh: try data(version: "new", count: 500))
         let catalog = store(loader)
@@ -207,6 +222,36 @@ final class CatalogRefreshTests: XCTestCase {
     }
 
 
+    @MainActor func testCompactTabHeaderUsesNativeInlineTitleLikeUpdates() async throws {
+        let loader = CatalogFixtureLoader(cached: nil, fresh: try data(version: "1", count: 30))
+        let catalog = store(loader)
+        await catalog.refreshAndWait()
+        let host = UIHostingController(rootView: AppsScreen(liveContainer: LiveContainerSession(homePath: nil))
+            .environmentObject(catalog)
+            .environment(\.appVisualTheme, .standard)
+            .environment(\.appCompactTabHeader, true))
+        let previous = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).first(where: \.isKeyWindow)
+        let scene = try XCTUnwrap(previous?.windowScene ?? UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = scene.coordinateSpace.bounds
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; previous?.makeKeyAndVisible() }
+        try await Task.sleep(for: .milliseconds(650))
+        host.view.layoutIfNeeded()
+
+        func findNavigation(_ controller: UIViewController) -> UINavigationController? {
+            if let navigation = controller as? UINavigationController { return navigation }
+            return controller.children.lazy.compactMap { findNavigation($0) }.first
+        }
+        let navigation = try XCTUnwrap(findNavigation(host))
+        let item = try XCTUnwrap(navigation.topViewController?.navigationItem)
+        XCTAssertFalse((item.title ?? "").isEmpty, "The navigation item owns the catalog title.")
+        XCTAssertEqual(item.largeTitleDisplayMode, .never, "The top-tab layout must not allocate an additional large-title row.")
+    }
+
     @MainActor func testAppsNativeLargeTitleCollapsesAndProgrammaticRefreshPreservesLayout() async throws {
         for (theme, count) in [(AppVisualTheme.standard, 80), (.ios3, 1), (.standard, 0), (.aurora, 20), (.orbit, 20)] {
             let original = try data(version: "1", count: count)
@@ -252,7 +297,6 @@ final class CatalogRefreshTests: XCTestCase {
             XCTAssertTrue(scroll.alwaysBounceVertical, "Pull to refresh must also work with an empty or short catalog")
             let control = try XCTUnwrap(scroll.refreshControl)
             let top = -scroll.adjustedContentInset.top
-            let restingTopInset = scroll.adjustedContentInset.top
             let restingBarHeight = navigation.navigationBar.frame.height
             if theme != .ios3 {
                 XCTAssertTrue(navigation.navigationBar.prefersLargeTitles)
@@ -278,6 +322,18 @@ final class CatalogRefreshTests: XCTestCase {
                                    "Returning to the top must restore the system large title")
                 }
             }
+            // Like Updates, a pull reveals the system search drawer. Compare
+            // refreshes against that expanded state, not the initial hidden drawer.
+            let searchController = try XCTUnwrap(item.searchController)
+            XCTAssertTrue(item.hidesSearchBarWhenScrolling)
+            scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top - 80), animated: true)
+            try await Task.sleep(for: .milliseconds(400))
+            host.view.layoutIfNeeded()
+            scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top), animated: true)
+            try await Task.sleep(for: .milliseconds(400))
+            host.view.layoutIfNeeded()
+            let restingTopInset = scroll.adjustedContentInset.top
+            let expandedBarHeight = navigation.navigationBar.frame.height
             for pull in 1...2 {
                 if pull == 2 {
                     await loader.setFresh(try data(version: "2", count: count == 0 ? 1 : max(1, count / 2)))
@@ -309,7 +365,8 @@ final class CatalogRefreshTests: XCTestCase {
                                "Unchanged and changed programmatic refreshes must preserve the resting position")
                 XCTAssertEqual(scroll.adjustedContentInset.top, restingTopInset, accuracy: 2,
                                "The expanded native title must retain its resting safe-area inset")
-                XCTAssertEqual(navigation.navigationBar.frame.height, restingBarHeight, accuracy: 2)
+                XCTAssertEqual(navigation.navigationBar.frame.height, expandedBarHeight, accuracy: 2)
+                XCTAssertTrue(item.searchController === searchController, "Refresh must keep the native search controller")
                 XCTAssertEqual(control.transform, .identity)
                 XCTAssertTrue(refreshScrolls(host.view).first === scroll, "Refresh must not replace the scrolling view")
                 XCTAssertEqual(navigation.topViewController?.navigationItem.largeTitleDisplayMode, titleMode)

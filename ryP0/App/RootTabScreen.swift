@@ -10,6 +10,7 @@ struct RootTabScreen: View {
     @StateObject private var themeMotionClock = ThemeMotionClock()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.locale) private var locale
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private let installedApps: InstalledAppContainersStore
     private let downloads: DownloadStore
     @State private var selectedTab: AppTab
@@ -58,16 +59,49 @@ struct RootTabScreen: View {
 
     // MARK: - Native Tabs
 
-    private var nativeTabs: some View {
+    // Match the native iPad prototype on Liquid Glass systems. Keep the existing
+    // phone and older iPad tab containers unchanged.
+    private var usesModernIPadTabs: Bool {
+        if #available(iOS 26.0, *) {
+            return UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
+        }
+        return false
+    }
+
+    private var compactNativeTabHeader: Bool {
+        if #available(iOS 18.0, *) {
+            return AppTabHeaderLayout.prefersCompactTitle(
+                isPad: UIDevice.current.userInterfaceIdiom == .pad,
+                sizeClass: horizontalSizeClass,
+                hasTopTabs: true,
+                usesModernTabs: usesModernIPadTabs
+            )
+        }
+        return false
+    }
+
+    @ViewBuilder private var nativeTabs: some View {
+        if #available(iOS 26.0, *), usesModernIPadTabs {
+            TabView(selection: $selectedTab) {
+                ForEach(AppTab.allCases) { tab in
+                    Tab(value: tab) {
+                        nativeContent(tab)
+                            .environment(\.appTabIsActive, selectedTab == tab)
+                    } label: {
+                        Image(systemName: tab.symbol)
+                            .accessibilityLabel(tab.title(for: locale))
+                    }
+                }
+            }
+            .tabViewStyle(.tabBarOnly)
+        } else {
+            legacyNativeTabs
+        }
+    }
+
+    private var legacyNativeTabs: some View {
         TabView(selection: $selectedTab) {
             nativeContent(.apps)
-                .background {
-                    NativeAppsTabSelectionObserver {
-                        appsScrollToTopRequest += 1
-                    }
-                    .frame(width: 0, height: 0)
-                }
-                .background { NativeTabPagePreloader().frame(width: 0, height: 0) }
                 .environment(\.appTabIsActive, selectedTab == .apps)
                 .tabItem { Image(systemName: "square.stack.3d.up").accessibilityLabel(AppTab.apps.title(for: locale)) }
                 .tag(AppTab.apps)
@@ -96,6 +130,7 @@ struct RootTabScreen: View {
     @ViewBuilder private func nativeContent(_ tab: AppTab) -> some View {
         customScreen(tab)
             .environment(\.appSharesWinterBackground, true)
+            .environment(\.appCompactTabHeader, compactNativeTabHeader)
             .environment(\.winterSnowScene, tab == .apps ? winterSnowScene : nil)
     }
 

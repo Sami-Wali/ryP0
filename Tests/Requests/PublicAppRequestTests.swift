@@ -275,6 +275,64 @@ final class PublicAppRequestTests: XCTestCase {
         try XCTUnwrap(image.pngData()).write(to: URL(fileURLWithPath: "/tmp/ryp0-inline-source-requests.png"))
     }
 
+    @MainActor
+    func testRequestFormPreviewBeforeAndAfterALink() async throws {
+        let previous = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).first(where: \.isKeyWindow)
+        let suite = "ryp0-request-form-\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let themes: [(String, AppVisualTheme, UIUserInterfaceStyle)] = [
+            ("light", .standard, .light), ("dark", .standard, .dark), ("aurora", .aurora, .dark), ("classic", .ios3, .light),
+            ("winter", .winter, .dark)
+        ]
+        for language in ["en", "ar"] {
+            for (name, theme, style) in themes {
+                for link in ["", "https://github.com/owner/project"] {
+                    defaults.set((theme == .winter ? AppAccent.spaceGray : .blue).rawValue, forKey: "ryp0.native.accent")
+                    let host = UIHostingController(rootView: RequestAppScreen(draft: AppRequestDraft(category: "Tools", sourceURL: link))
+                        .environmentObject(CatalogStore())
+                        .environment(\.appVisualTheme, theme)
+                        .preferredColorScheme(style == .dark ? .dark : .light)
+                        .defaultAppStorage(defaults)
+                        .tint(theme.accent(.blue).color)
+                        .environment(\.locale, Locale(identifier: language))
+                        .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight))
+                    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+                    window.overrideUserInterfaceStyle = style
+                    window.rootViewController = host
+                    window.makeKeyAndVisible()
+                    defer { window.isHidden = true; previous?.makeKeyAndVisible() }
+                    try await Task.sleep(for: .milliseconds(400))
+                    let image = UIGraphicsImageRenderer(size: host.view.bounds.size).image { _ in
+                        host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+                    }
+                    let label = "\(language)-\(name)-\(link.isEmpty ? "empty" : "link")"
+                    let attachment = XCTAttachment(image: image)
+                    attachment.name = "Request form - \(label)"
+                    attachment.lifetime = .keepAlways
+                    add(attachment)
+                    try XCTUnwrap(image.pngData()).write(to: URL(fileURLWithPath: "/tmp/ryp0-request-form-\(label).png"))
+                }
+            }
+        }
+    }
+
+    func testPastedLinksSelectTheirRequestType() {
+        let expected: [(String, AppRequestMethod?)] = [
+            ("https://github.com/owner/project", .github), (" owner/project.name ", .github),
+            ("https://github.com/owner/project/releases/download/1.0/App.ipa", .github),
+            ("https://example.com/repo.json?v=2", .repository),
+            ("https://raw.githubusercontent.com/owner/project/main/apps.json", .repository),
+            ("https://example.com/App.ipa", .directURL), ("https://example.com/App.TIPA?token=a", .directURL),
+            ("https://t.me/channel/123", .telegram),
+            // Incomplete or ambiguous input must keep the person's own choice.
+            ("", nil), ("owner", nil), ("example.com/app", nil), ("https://github.com/owner", nil),
+            ("https://example.com/apps", nil), ("http://example.com/App.ipa", nil)
+        ]
+        for (link, method) in expected { XCTAssertEqual(AppRequestMethod.detected(from: link), method, link) }
+    }
+
     func testSourceRequestsRequireSelectionAndNeverLeakItToAnotherMethod() throws {
         var value = submission(.repository, source: "https://example.com/repo.json")
         XCTAssertThrowsError(try value.validated(requireSelectedApp: true))

@@ -216,6 +216,20 @@ final class InstallerAvailabilityTests: XCTestCase {
         XCTAssertFalse(availability.contains(.zeus))
     }
 
+    @MainActor func testRyC0IsNotOfferedAsAnInstaller() {
+        for session in [LiveContainerSession(homePath: nil), .init(homePath: "/private/host", hostScheme: "ryc0")] {
+            let availability = InstallerAvailability(session: session, kaguraRuntimeAvailable: { false }, defaults: testDefaults,
+                                                     workspaceCanOpen: { $0.scheme == "ryc0" }, canOpen: { $0.scheme == "ryc0" })
+            XCTAssertTrue(availability.installers.isEmpty)
+            XCTAssertFalse(availability.visibleInstallers(showAll: true).contains(.ryC0))
+        }
+    }
+
+    @MainActor func testFeatherIsDetectedByItsScheme() {
+        let availability = InstallerAvailability(session: .init(homePath: nil), defaults: testDefaults, canOpen: { $0.scheme == "feather" })
+        XCTAssertEqual(availability.installers, [.feather])
+    }
+
     @MainActor func testBothAltStoreSchemesProduceOneDestination() {
         for schemes in [Set(["altstore-classic"]), Set(["altstore"]), Set(["altstore-classic", "altstore"])] {
             let availability = InstallerAvailability(session: .init(homePath: nil), defaults: testDefaults, canOpen: { schemes.contains($0.scheme ?? "") })
@@ -250,7 +264,7 @@ final class InstallerAvailabilityTests: XCTestCase {
         let unsupported = TrollStoreCompatibility(version: .init(majorVersion: 26, minorVersion: 0, patchVersion: 0))
         let supported = TrollStoreCompatibility(version: .init(majorVersion: 17, minorVersion: 0, patchVersion: 0))
         let availability = InstallerAvailability(session: .init(homePath: nil), defaults: testDefaults, canOpen: { _ in false })
-        let expected: [LocalIPAInstaller] = [.ryC0, .kagura, .trollStore, .liveContainer, .strata, .zContainer, .altStore, .sideStore, .zeus]
+        let expected: [LocalIPAInstaller] = [.kagura, .trollStore, .liveContainer, .strata, .zContainer, .altStore, .sideStore, .zeus, .feather]
 
         XCTAssertTrue(availability.visibleInstallers(showAll: false, compatibility: unsupported).isEmpty)
         for compatibility in [unsupported, supported] {

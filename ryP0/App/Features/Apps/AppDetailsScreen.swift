@@ -40,8 +40,7 @@ struct AppDetailsScreen: View {
     @State private var hasChosenVersionChannel = false
     @State private var discoveredScreenshots: [AppScreenshot] = []
     @State private var resolvedScreenshotID: String?
-    @State private var discoveredDescription: GitHubAppDescription?
-    @State private var resolvedDescriptionID: String?
+    @State private var descriptionResponse: AppDetailCopy.Response?
 
     // MARK: - Initialization
 
@@ -64,29 +63,14 @@ struct AppDetailsScreen: View {
         catalog.snapshot(for: source)?.browseIndex.appsByID[initialApp.id] ?? initialApp
     }
 
-    private var aboutText: String? {
-        if let description = resolvedDescription?.description { return description }
-        let description = app.localizedDescription?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let description, !description.isEmpty { return description }
-        let subtitle = app.subtitle?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return subtitle?.isEmpty == false ? subtitle : nil
-    }
-
-    private var heroSubtitle: String? {
-        resolvedDescription?.subtitle ?? app.subtitle?.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private var descriptionLookupID: String {
-        "\(source.url)|\(app.id)|\(githubProjectURL?.absoluteString ?? "")|\(app.localizedDescription ?? "")|\(app.subtitle ?? "")|\(liveCacheRevision)"
-    }
-
-    private var resolvedDescription: GitHubAppDescription? {
-        resolvedDescriptionID == descriptionLookupID ? discoveredDescription : nil
+    private var detailCopy: AppDetailCopy {
+        AppDetailCopy(app: app, source: source, revision: liveCacheRevision,
+                      discoveryEnabled: descriptionClient != nil)
     }
 
     // MARK: - App Summary
 
-    private var hero: some View {
+    private func hero(subtitle: String?) -> some View {
         let installers = installerAvailability.visibleInstallers(showAll: showAllInstallers, preferred: preferredInstaller)
         return VStack(alignment: .leading, spacing: 14) {
         let layout = dynamicTypeSize.isAccessibilitySize
@@ -108,8 +92,7 @@ struct AppDetailsScreen: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                if let subtitle = heroSubtitle,
-                   !subtitle.isEmpty {
+                if let subtitle {
                     Text(subtitle)
                         .font(visualTheme == .ios3 ? .footnote : .system(size: 13))
                         .foregroundStyle(.secondary)
@@ -242,20 +225,39 @@ struct AppDetailsScreen: View {
         .accessibilityIdentifier("details.sourceProject")
     }
 
-    private func aboutSection(_ description: String) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+    private func aboutSection(_ content: AppDetailCopy.About, reservesSpace: Bool) -> some View {
+        let text: String
+        switch content {
+        case .text(let value): text = value
+        case .loading: text = ""
+        case .unavailable: text = String(localized: "No description available.")
+        }
+        let canExpand = text.count > 230 || text.components(separatedBy: .newlines).count > 5
+        return VStack(alignment: .leading, spacing: 10) {
             sectionTitle(String(localized: "About"))
             VStack(alignment: .leading, spacing: 8) {
-                Text(description)
+                // Reserve the same five lines and action height for a lookup,
+                // its result and offline fallback. Never show provisional copy.
+                Text(text)
                     .font(visualTheme == .ios3 ? .subheadline : .system(size: 15))
                     .lineSpacing(3)
-                    .lineLimit(isDescriptionExpanded ? nil : 5)
+                    .lineLimit(isDescriptionExpanded ? Int.max : 5, reservesSpace: reservesSpace && !isDescriptionExpanded)
                     .textSelection(.enabled)
-                if description.count > 230 {
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .overlay {
+                        if content == .loading {
+                            ProgressView("Loading description…")
+                        }
+                    }
+                    .accessibilityIdentifier("details.about")
+                if canExpand || reservesSpace {
                     Button(isDescriptionExpanded ? "Show less" : "Read more") {
                         withAnimation(.smooth) { isDescriptionExpanded.toggle() }
                     }
                     .font(.system(size: 14, weight: .semibold))
+                    .opacity(canExpand ? 1 : 0)
+                    .disabled(!canExpand)
+                    .accessibilityHidden(!canExpand)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -534,6 +536,7 @@ struct AppDetailsScreen: View {
     private var detailSectionSpacing: CGFloat { visualTheme == .ios3 ? 20 : 28 }
 
     var body: some View {
+        let copy = detailCopy
         // Measure outside the scroll view so the previous content width cannot
         // feed back into the next layout when the window rotates or resizes.
         GeometryReader { viewport in
@@ -541,16 +544,16 @@ struct AppDetailsScreen: View {
             let columnWidth = min(720, max(0, viewport.size.width - 2 * margin))
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 8) {
-                    hero
+                    hero(subtitle: copy.subtitle)
                         .padding(.bottom, detailSectionSpacing - 8)
-                    if !screenshots.isEmpty {
-                        AppScreenshotSection(images: screenshots, client: screenshotClient)
+                    if !declaredScreenshots.isEmpty {
+                        AppScreenshotSection(images: declaredScreenshots, client: screenshotClient)
                             .padding(.bottom, detailSectionSpacing - 8)
                     }
                     // About and release controls form one group. Keep their gap
                     // balanced with the filters-to-heading gap, not a section break.
-                    if let description = aboutText {
-                        aboutSection(description).padding(.bottom, 8)
+                    if let about = copy.about(descriptionResponse) {
+                        aboutSection(about, reservesSpace: copy.needsLookup).padding(.bottom, 8)
                     }
                     if app.isSourceOnlyPort { sourceProjectSection }
                     else { versionsSection }
@@ -558,6 +561,12 @@ struct AppDetailsScreen: View {
                         .padding(.top, detailSectionSpacing - 8)
                     if !app.isSourceOnlyPort, let permissions = app.appPermissions {
                         permissionsSection(permissions).padding(.top, detailSectionSpacing - 8)
+                    }
+                    // Late README artwork must never push the text or release
+                    // controls out from under the user's finger.
+                    if declaredScreenshots.isEmpty, !screenshots.isEmpty {
+                        AppScreenshotSection(images: screenshots, client: screenshotClient)
+                            .padding(.top, detailSectionSpacing - 8)
                     }
                 }
                 .frame(width: columnWidth)
@@ -582,7 +591,7 @@ struct AppDetailsScreen: View {
                     await loadLive(force: true)
                 }
                 async let artwork: Void = loadScreenshots(force: true)
-                async let explanation: Void = loadDescription(force: true)
+                async let explanation: Void = loadDescription(copy, force: true)
                 _ = await (artwork, explanation)
             }
         }
@@ -600,9 +609,8 @@ struct AppDetailsScreen: View {
             // SwiftUI omits that empty child from the scroll view's layout tree.
             await loadScreenshots()
         }
-        .task(id: descriptionLookupID) {
-            await loadDescription()
-        }
+        .onChange(of: copy) { _, _ in isDescriptionExpanded = false }
+        .task(id: copy) { await loadDescription(copy) }
         .navigationTitle(visualTheme == .ios3 ? app.name : "")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
@@ -656,13 +664,11 @@ struct AppDetailsScreen: View {
         resolvedScreenshotID = key
     }
 
-    private func loadDescription(force: Bool = false) async {
-        guard let descriptionClient else { return }
-        let key = descriptionLookupID
-        let description = await descriptionClient.description(for: app, force: force)
-        guard !Task.isCancelled, key == descriptionLookupID else { return }
-        discoveredDescription = description
-        resolvedDescriptionID = key
+    private func loadDescription(_ copy: AppDetailCopy, force: Bool = false) async {
+        guard copy.needsLookup, let descriptionClient, copy == detailCopy else { return }
+        let summary = await descriptionClient.description(for: app, force: force)
+        guard !Task.isCancelled, copy == detailCopy else { return }
+        descriptionResponse = AppDetailCopy.Response(request: copy, summary: summary)
     }
 
     // MARK: - Installation Options

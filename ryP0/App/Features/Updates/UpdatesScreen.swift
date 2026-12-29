@@ -34,6 +34,7 @@ struct UpdatesScreen: View {
     @EnvironmentObject private var catalog: CatalogStore
     @Environment(\.appTabIsActive) private var tabActive
     @Environment(\.appVisualTheme) private var visualTheme
+    @Environment(\.appCompactTabHeader) private var compactTabHeader
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var emptyStateIconSize: CGFloat = 40
@@ -169,7 +170,7 @@ struct UpdatesScreen: View {
                 ReleasePatchNotesSheet(entry: entry)
             }
             .navigationTitle("Updates")
-            .navigationBarTitleDisplayMode(visualTheme == .ios3 ? .inline : .large)
+            .navigationBarTitleDisplayMode(compactTabHeader || visualTheme == .ios3 ? .inline : .large)
         }
         .task(id: request) {
             guard let request, loadedFeed?.request != request else { return }

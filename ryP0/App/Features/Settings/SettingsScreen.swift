@@ -7,6 +7,7 @@ struct SettingsScreen: View {
     // MARK: - Dependencies and State
 
     @Environment(\.appVisualTheme) private var visualTheme
+    @Environment(\.appCompactTabHeader) private var compactTabHeader
     @EnvironmentObject private var catalog: CatalogStore
     @AppStorage("ryp0.native.appearance") private var appearance = 0
     @AppStorage("ryp0.native.accent") private var accent = AppAccent.blue.rawValue
@@ -93,7 +94,6 @@ struct SettingsScreen: View {
                 appearanceSection
                 repositorySection
                 installationSection
-                RegisteredInstallerSettings()
                 updatesSection
                 InstallerCompatibilitySection(tint: controlColor)
                 storageSection
@@ -105,6 +105,7 @@ struct SettingsScreen: View {
         .modifier(AppClassicFormLayout())
         .modifier(AppThemedScreen())
         .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(compactTabHeader || visualTheme == .ios3 ? .inline : .automatic)
     }
 
     private var appearanceSection: some View {
@@ -240,6 +241,10 @@ struct SettingsScreen: View {
             NavigationLink { InstallationLocationsScreen() } label: {
                 Label("Installation Locations", systemImage: "square.stack.3d.up.fill")
             }
+            NavigationLink { OtherInstallersScreen() } label: {
+                Label("Other Installers", systemImage: "shippingbox")
+            }
+            .accessibilityIdentifier("settings.other-installers")
             Button {
                 showingOnboardingWizard = true
             } label: {
@@ -442,6 +447,19 @@ private struct DisclaimerScreen: View {
         .modifier(AppClassicFormLayout())
         .modifier(AppThemedScreen())
         .navigationTitle("Disclaimer")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct OtherInstallersScreen: View {
+    var body: some View {
+        Form {
+            RegisteredInstallerSettings()
+                .modifier(AppThemedRows())
+        }
+        .modifier(AppClassicFormLayout())
+        .modifier(AppThemedScreen())
+        .navigationTitle("Other Installers")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
