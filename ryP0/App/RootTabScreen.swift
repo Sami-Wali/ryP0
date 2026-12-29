@@ -10,6 +10,7 @@ struct RootTabScreen: View {
     @StateObject private var themeMotionClock = ThemeMotionClock()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.locale) private var locale
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private let installedApps: InstalledAppContainersStore
     private let downloads: DownloadStore
     @State private var selectedTab: AppTab
@@ -30,7 +31,13 @@ struct RootTabScreen: View {
     private var selectedAccent: AppAccent {
         selectedAppearance.visualTheme.accent(AppAccent(rawValue: accent) ?? .blue)
     }
-    private var isClassic: Bool { selectedAppearance.visualTheme == .ios3 }
+    // Replacing TabView with the classic shell destroys its navigation stack.
+    // Keep the current shell until the user leaves Appearance.
+    @State private var appearanceUsesClassicTabs: Bool?
+    private var isClassic: Bool {
+        if selectedTab == .settings, let appearanceUsesClassicTabs { return appearanceUsesClassicTabs }
+        return selectedAppearance == .ios3
+    }
     private var themeShouldAnimate: Bool {
         selectedAppearance == .ps3 && scenePhase == .active && !reduceMotion
     }
@@ -58,16 +65,56 @@ struct RootTabScreen: View {
 
     // MARK: - Native Tabs
 
-    private var nativeTabs: some View {
-        TabView(selection: $selectedTab) {
-            nativeContent(.apps)
-                .background {
-                    NativeAppsTabSelectionObserver {
-                        appsScrollToTopRequest += 1
+    // Match the native iPad prototype on Liquid Glass systems. Keep the existing
+    // phone and older iPad tab containers unchanged.
+    private var usesModernIPadTabs: Bool {
+        if #available(iOS 26.0, *) {
+            return UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
+        }
+        return false
+    }
+
+    private var compactNativeTabHeader: Bool {
+        if #available(iOS 18.0, *) {
+            return AppTabHeaderLayout.prefersCompactTitle(
+                isPad: UIDevice.current.userInterfaceIdiom == .pad,
+                sizeClass: horizontalSizeClass,
+                hasTopTabs: true,
+                usesModernTabs: usesModernIPadTabs
+            )
+        }
+        return false
+    }
+
+    private var nativeSelection: Binding<AppTab> {
+        Binding(get: { selectedTab }, set: { tab in
+            if selectedTab != tab { ButtonSound.play(.navigate) }
+            selectedTab = tab
+        })
+    }
+
+    @ViewBuilder private var nativeTabs: some View {
+        if #available(iOS 26.0, *), usesModernIPadTabs {
+            TabView(selection: nativeSelection) {
+                ForEach(AppTab.allCases) { tab in
+                    Tab(value: tab) {
+                        nativeContent(tab)
+                            .environment(\.appTabIsActive, selectedTab == tab)
+                    } label: {
+                        Image(systemName: tab.symbol)
+                            .accessibilityLabel(tab.title(for: locale))
                     }
-                    .frame(width: 0, height: 0)
                 }
-                .background { NativeTabPagePreloader().frame(width: 0, height: 0) }
+            }
+            .tabViewStyle(.tabBarOnly)
+        } else {
+            legacyNativeTabs
+        }
+    }
+
+    private var legacyNativeTabs: some View {
+        TabView(selection: nativeSelection) {
+            nativeContent(.apps)
                 .environment(\.appTabIsActive, selectedTab == .apps)
                 .tabItem { Image(systemName: "square.stack.3d.up").accessibilityLabel(AppTab.apps.title(for: locale)) }
                 .tag(AppTab.apps)
@@ -96,6 +143,7 @@ struct RootTabScreen: View {
     @ViewBuilder private func nativeContent(_ tab: AppTab) -> some View {
         customScreen(tab)
             .environment(\.appSharesWinterBackground, true)
+            .environment(\.appCompactTabHeader, compactNativeTabHeader)
             .environment(\.winterSnowScene, tab == .apps ? winterSnowScene : nil)
     }
 
@@ -106,7 +154,10 @@ struct RootTabScreen: View {
         case .addApp:
             RequestAppScreen()
         case .downloads: DownloadsScreen(downloads: downloads, openApps: { selectedTab = .apps })
-        case .settings: SettingsScreen()
+        case .settings:
+            SettingsScreen(onAppearanceVisibility: { visible in
+                appearanceUsesClassicTabs = visible ? isClassic : nil
+            })
         }
     }
 
@@ -225,6 +276,7 @@ struct RootTabScreen: View {
         .background { CatalogRefreshDriver(installedApps: installedApps) }
         .onChange(of: selectedTab) { _, tab in
             UserDefaults.standard.set(tab.rawValue, forKey: "ryp0.selectedTab")
+            if tab != .settings { appearanceUsesClassicTabs = nil }
             if isClassic && !visitedTabs.contains(tab) { visitedTabs.insert(tab) }
         }
         .onChange(of: configuredContainer) { _, _ in InstallerAvailability.shared.refresh() }

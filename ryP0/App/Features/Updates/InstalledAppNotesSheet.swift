@@ -30,7 +30,7 @@ struct InstalledAppNotesSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: { Text("Done").modifier(AppToolbarLabel()) }
+                    appButton { dismiss() } label: { Text("Done").modifier(AppToolbarLabel()) }
                 }
                 .appToolbarBackground(visualTheme)
             }

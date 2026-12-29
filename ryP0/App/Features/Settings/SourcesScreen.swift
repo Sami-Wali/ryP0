@@ -52,13 +52,13 @@ struct SourcesScreen: View {
                         .keyboardType(.URL)
                         .accessibilityLabel("Source URLs, one per line")
                         .disabled(isBusy)
-                    Button {
+                    appButton {
                         if let value = UIPasteboard.general.string { urlsText = value }
                     } label: {
                         Label("Paste from Clipboard", systemImage: "doc.on.clipboard")
                     }
                     .disabled(isBusy)
-                    Button {
+                    appButton {
                         completedSources = 0
                         totalSources = urlsText.split(whereSeparator: \.isNewline)
                             .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.count
@@ -88,7 +88,7 @@ struct SourcesScreen: View {
 
                 Section {
                     transferLayout {
-                        Button { exportSources() } label: {
+                        appButton { exportSources() } label: {
                             Label("Export", systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .modifier(AppGlassActionSurface(foreground: selectedAccent,
@@ -96,7 +96,7 @@ struct SourcesScreen: View {
                                     fallbackForeground: selectedAccent, shape: Capsule()))
                         }
                         .accessibilityIdentifier("sources.export")
-                        Button {
+                        appButton {
                             LiveContainerFilePickerCompatibility.prepare()
                             showingImporter = true
                         } label: {
@@ -127,12 +127,12 @@ struct SourcesScreen: View {
 
                 Section("Saved Sources") {
                     if catalog.sources.count > 1 {
-                        Button("Choose Multiple Sources", systemImage: "checklist") { showingSourceSelection = true }
+                        appButton("Choose Multiple Sources", systemImage: "checklist") { showingSourceSelection = true }
                     }
                     ForEach(catalog.sources) { source in
                         let isSelected = catalog.selectedSourceIDs.contains(source.id)
                         HStack(spacing: 12) {
-                            Button {
+                            appButton {
                                 catalog.selectSource(source)
                                 if asSheet { dismiss() }
                             } label: {
@@ -141,14 +141,14 @@ struct SourcesScreen: View {
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(isSelected ? .isSelected : [])
                             Menu {
-                                Button("Edit", systemImage: "pencil") { editingSource = source }
+                                appButton("Edit", systemImage: "pencil") { editingSource = source }
                                 if !source.isLocal {
-                                    Button("Copy Source URL", systemImage: "doc.on.doc") {
+                                    appButton("Copy Source URL", systemImage: "doc.on.doc") {
                                         UIPasteboard.general.string = source.url
                                     }
                                 }
                                 if catalog.sources.count > 1 {
-                                    Button("Delete", systemImage: "trash", role: .destructive) {
+                                    appButton("Delete", systemImage: "trash", role: .destructive) {
                                         deletingSource = source
                                     }
                                 }
@@ -158,6 +158,7 @@ struct SourcesScreen: View {
                                     .frame(width: 44, height: 44)
                                     .contentShape(Rectangle())
                             }
+                            .modifier(NativeControlSound())
                             .accessibilityLabel("Options for \(source.name)")
                             .disabled(isBusy)
                         }
@@ -172,7 +173,7 @@ struct SourcesScreen: View {
             .toolbar {
                 if asSheet {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button { dismiss() } label: { Image(systemName: "xmark").modifier(AppToolbarLabel()) }
+                        appButton { dismiss() } label: { Image(systemName: "xmark").modifier(AppToolbarLabel()) }
                             .accessibilityLabel("Close")
                     }
                     .appToolbarBackground(visualTheme)
@@ -196,13 +197,13 @@ struct SourcesScreen: View {
                 if case .failure(let error) = result { showTransferError(error) }
             }
             .alert("Sources", isPresented: Binding(get: { transferError != nil }, set: { if !$0 { transferError = nil } })) {
-                Button("OK") { transferError = nil }
+                appButton("OK") { transferError = nil }
             } message: { Text(transferError ?? "") }
             .confirmationDialog("Delete \(deletingSource?.name ?? String(localized: "source"))?", isPresented: Binding(
                 get: { deletingSource != nil },
                 set: { if !$0 { deletingSource = nil } }
             )) {
-                Button("Delete Source", role: .destructive) {
+                appButton("Delete Source", role: .destructive) {
                     if let deletingSource {
                         Task {
                             do { try await catalog.deleteSource(deletingSource) }
@@ -275,7 +276,7 @@ struct SourceSelectionScreen: View {
                 Section {
                     ForEach(catalog.sources) { source in
                         let isSelected = selectedIDs.contains(source.id)
-                        Button {
+                        appButton {
                             if isSelected { selectedIDs.remove(source.id) }
                             else { selectedIDs.insert(source.id) }
                         } label: {
@@ -295,10 +296,10 @@ struct SourceSelectionScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    appButton("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
+                    appButton("Done") {
                         catalog.setVisibleSources(selectedIDs)
                         dismiss()
                     }
@@ -397,11 +398,11 @@ private struct EditSourceSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Text("Cancel").modifier(AppToolbarLabel()) }
+                    appButton { dismiss() } label: { Text("Cancel").modifier(AppToolbarLabel()) }
                 }
                 .appToolbarBackground(visualTheme)
                 ToolbarItem(placement: .confirmationAction) {
-                    Button {
+                    appButton {
                         saving = true
                         Task {
                             do {

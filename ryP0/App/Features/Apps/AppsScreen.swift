@@ -1,5 +1,24 @@
 import SwiftUI
 
+/// Keeps catalog query, category, port distribution and favorites filtering together.
+@MainActor
+final class CatalogFilters: ObservableObject {
+    @Published var category: String?
+    @Published var portSection: PortDistribution
+    @Published var query = ""
+    @Published var favoritesOnly = false
+
+    init(category: String? = nil, portSection: PortDistribution = .readyIPA) {
+        self.category = category
+        self.portSection = portSection
+    }
+
+    func resetCategory() {
+        category = nil
+        portSection = .readyIPA
+    }
+}
+
 // MARK: - Apps Screen
 
 struct AppsScreen: View {
@@ -9,16 +28,16 @@ struct AppsScreen: View {
     @EnvironmentObject private var catalog: CatalogStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appVisualTheme) private var visualTheme
+    @Environment(\.appCompactTabHeader) private var compactTabHeader
+    @Environment(\.appTabIsActive) private var appTabIsActive
+    @Environment(\.locale) private var locale
     @Environment(\.winterSnowScene) private var winterSnowScene
     @ObservedObject private var favorites = FavoritesStore.shared
     @StateObject private var refreshSettlement = AppsRefreshSettlement()
     @AppStorage("ryp0.native.accent") private var accent = AppAccent.blue.rawValue
 
-    @State private var selectedCategory: String?
-    @State private var selectedPortSection: PortDistribution = .readyIPA
-    @State private var searchText = ""
+    @StateObject private var filters: CatalogFilters
     private var search = CatalogSearch()
-    @State private var favoritesOnly = false
     @State private var showingSources = false
     @State private var showingSourceSelection = false
     @State private var navigationPath: [CatalogAppID] = []
@@ -33,8 +52,7 @@ struct AppsScreen: View {
          initialPortSection: PortDistribution = .readyIPA, scrollToTopRequest: Binding<Int> = .constant(0)) {
         self.liveContainer = liveContainer
         self.scrollToTopRequest = scrollToTopRequest
-        _selectedCategory = State(initialValue: initialCategory)
-        _selectedPortSection = State(initialValue: initialPortSection)
+        _filters = StateObject(wrappedValue: CatalogFilters(category: initialCategory, portSection: initialPortSection))
     }
 
     // Custom glass fills must not depend on UIKit's initial system-blue tint.
@@ -44,17 +62,17 @@ struct AppsScreen: View {
             : catalog.repository?.name ?? catalog.activeSource.name
     }
     private var isPortsCategory: Bool {
-        selectedCategory?.trimmingCharacters(in: .whitespacesAndNewlines)
+        filters.category?.trimmingCharacters(in: .whitespacesAndNewlines)
             .caseInsensitiveCompare("Ports") == .orderedSame
     }
 
     private func displayedApps(for request: CatalogSearch.Request) -> [CatalogAppEntry] {
         let entries = search.rows(for: request) ?? request.listing.entries
         let isPorts = isPortsCategory
-        guard isPorts || favoritesOnly else { return entries }
+        guard isPorts || filters.favoritesOnly else { return entries }
         return entries.filter {
-            (!isPorts || $0.card.portSection == selectedPortSection) &&
-            (!favoritesOnly || favorites.contains($0.id.appID, source: $0.source.url))
+            (!isPorts || $0.card.portSection == filters.portSection) &&
+            (!filters.favoritesOnly || favorites.contains($0.id.appID, source: $0.source.url))
         }
     }
 
@@ -62,146 +80,124 @@ struct AppsScreen: View {
 
     var body: some View {
         AppNavigationStack(path: $navigationPath) {
-            Group {
-                if !catalog.hasVisibleCatalog && catalog.isLoading {
-
-                    ProgressView("Loading apps…")
-
-                } else if !catalog.hasVisibleCatalog {
-
-                    ContentUnavailableView(
-                        "Could Not Load Apps",
-                        systemImage: "wifi.exclamationmark",
-                        description: Text(
-                            catalog.visibleErrorMessage ?? String(localized: "Try again shortly.")
-                        )
-                    )
-
-                } else {
-
-                    catalogContent
-                    .background {
-                        // Animated themes use the stationary navigation canvas.
-                        if !visualTheme.usesCustomCanvas {
-                            AppCanvasBackground().ignoresSafeArea()
-                        }
+            GeometryReader { geometry in
+                catalogContent(availableHeight: geometry.size.height)
+                    .modifier(AppThemedScreen())
+                    .navigationDestination(for: CatalogAppID.self, destination: appDestination)
+                    .searchable(text: $filters.query, placement: .navigationBarDrawer(displayMode: .automatic),
+                                prompt: "Search apps")
+                    .refreshable { await refreshCatalog() }
+                    .toolbar { nativeCatalogToolbar }
+            }
+            // Keep UIKit observers inside the stack so iPad can merge the
+            // navigation toolbar with the tab bar at the root of this tab.
+            .background {
+                if visualTheme != .ios3 {
+                    NativeAppsTabSelectionObserver {
+                        scrollToTopRequest.wrappedValue += 1
                     }
+                    .frame(width: 0, height: 0)
+                    NativeTabPagePreloader().frame(width: 0, height: 0)
                 }
             }
-            .navigationDestination(for: CatalogAppID.self) { id in
-                if let entry = catalog.app(for: id) {
-                    AppDetailsScreen(app: entry.app, source: entry.source)
-                } else {
-                    ContentUnavailableView("App Unavailable", systemImage: "app.badge")
-                }
-            }
-            .modifier(AppThemedScreen())
             .navigationTitle(sourceTitle)
-            .navigationBarTitleDisplayMode(visualTheme == .ios3 ? .inline : .large)
-
-            .toolbar {
-                if visualTheme == .ios3 {
-                    compactToolbar
-                } else {
-                    if liveContainer.isHosted {
-                        ToolbarItemGroup(placement: .topBarLeading) {
-                            Button {
-                                returnToLiveContainer()
-                            } label: {
-                                Label {
-                                    Text(returnButtonTitle)
-                                } icon: {
-                                    InstallerIcon(installer: liveContainer.hostInstaller ?? .liveContainer)
-                                }
-                                .labelStyle(.iconOnly)
-                                .padding(.trailing, 6)
-                                .modifier(AppToolbarLabel())
-                            }
-                            .disabled(isReturningToContainer)
-                            .accessibilityLabel(Text(returnButtonTitle))
-                            .accessibilityHint(Text(returnButtonHint))
-                            .accessibilityIdentifier("apps.returnToLiveContainer")
-                        }
-                        .appToolbarBackground(visualTheme)
-                    }
-
-                    ToolbarItemGroup(placement: .topBarTrailing) {
-                        Button {
-                            toggleFavorites()
-                        } label: {
-                            Image(systemName: favoritesOnly ? "heart.fill" : "heart")
-                                .modifier(AppToolbarLabel())
-                        }
-                        .accessibilityLabel(favoritesOnly ? "Show all apps" : "Show favorites only")
-                        .accessibilityValue(favoritesOnly ? "Favorites only" : "All apps")
-                        .accessibilityAddTraits(favoritesOnly ? .isSelected : [])
-                        .accessibilityIdentifier("apps.favoritesFilter")
-
-                        Menu {
-                            sourceMenuItems
-                        } label: {
-                            Image(systemName: "server.rack")
-                                .modifier(AppToolbarLabel())
-                        }
-                        .accessibilityLabel("Choose Sources")
-                    }
-                    .appToolbarBackground(visualTheme)
-                }
-            }
-
-            .overlay(
-                alignment: .top
-            ) {
-                if let error = catalog.visibleErrorMessage,
-                   catalog.hasVisibleCatalog {
-
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(8)
-                        .background(
-                            .regularMaterial,
-                            in: Capsule()
-                        )
-                        .padding(.top, 8)
-                }
-            }
-
-            .sheet(
-                isPresented: $showingSources
-            ) {
-                SourcesScreen(
-                    asSheet: true
-                )
-            }
-            .sheet(isPresented: $showingSourceSelection) {
-                SourceSelectionScreen(selectedIDs: Set(catalog.selectedSourceIDs))
-            }
-
-
-            .alert(Text(verbatim: liveContainer.containerName), isPresented: Binding(
-                get: { liveContainerError != nil },
-                set: { if !$0 { liveContainerError = nil } }
-            )) {
-                Button("OK") { liveContainerError = nil }
-            } message: {
-                Text(liveContainerError ?? "")
-            }
-
+            .navigationBarTitleDisplayMode(compactTabHeader || visualTheme == .ios3 ? .inline : .large)
+        }
+        .sheet(
+            isPresented: $showingSources
+        ) {
+            SourcesScreen(
+                asSheet: true
+            )
+        }
+        .sheet(isPresented: $showingSourceSelection) {
+            SourceSelectionScreen(selectedIDs: Set(catalog.selectedSourceIDs))
+        }
+        .alert(Text(verbatim: liveContainer.containerName), isPresented: Binding(
+            get: { liveContainerError != nil },
+            set: { if !$0 { liveContainerError = nil } }
+        )) {
+            appButton("OK") { liveContainerError = nil }
+        } message: {
+            Text(liveContainerError ?? "")
         }
         .onAppear { catalog.refreshIfNeeded() }
         .onDisappear { refreshSettlement.cancel() }
-        .onChange(of: navigationPath.isEmpty) { _, isRoot in
-            if !isRoot { refreshSettlement.cancel() }
+        .onChange(of: navigationPath.isEmpty, initial: true) { _, isRoot in
+            if !isRoot {
+                refreshSettlement.cancel()
+            }
         }
         .onChange(of: catalog.selectedSourceIDs) { _, _ in
             refreshSettlement.cancel()
-            selectedCategory = nil
-            selectedPortSection = .readyIPA
+            filters.resetCategory()
             navigationPath.removeAll()
         }
         .modifier(AppsTabEvents(request: scrollToTopRequest, navigationPath: $navigationPath,
                                 settlement: refreshSettlement))
+    }
+
+    @ViewBuilder private func appDestination(_ id: CatalogAppID) -> some View {
+        if let entry = catalog.app(for: id) {
+            AppDetailsScreen(app: entry.app, source: entry.source)
+        } else {
+            ContentUnavailableView("App Unavailable", systemImage: "app.badge")
+        }
+    }
+
+    @ToolbarContentBuilder private var nativeCatalogToolbar: some ToolbarContent {
+        if visualTheme == .ios3 {
+            compactToolbar
+        } else {
+            if liveContainer.isHosted {
+                ToolbarItem(placement: .topBarLeading) {
+                    appButton {
+                        returnToLiveContainer()
+                    } label: {
+                        Label {
+                            Text(returnButtonTitle)
+                        } icon: {
+                            InstallerIcon(installer: liveContainer.hostInstaller ?? .liveContainer)
+                        }
+                        .labelStyle(.iconOnly)
+                        .padding(.trailing, 6)
+                        .modifier(AppToolbarLabel())
+                    }
+                    .disabled(isReturningToContainer)
+                    .accessibilityLabel(Text(returnButtonTitle))
+                    .accessibilityHint(Text(returnButtonHint))
+                    .accessibilityIdentifier("apps.returnToLiveContainer")
+                }
+                .appToolbarBackground(visualTheme)
+            }
+
+            ToolbarItem(placement: .topBarTrailing) {
+                appButton {
+                    toggleFavorites()
+                } label: {
+                    Image(systemName: filters.favoritesOnly ? "heart.fill" : "heart")
+                        .modifier(AppToolbarLabel())
+                }
+                .accessibilityLabel(filters.favoritesOnly ? "Show all apps" : "Show favorites only")
+                .accessibilityValue(filters.favoritesOnly ? "Favorites only" : "All apps")
+                .accessibilityAddTraits(filters.favoritesOnly ? .isSelected : [])
+                .accessibilityIdentifier("apps.favoritesFilter")
+            }
+            .appToolbarBackground(visualTheme)
+
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    sourceMenuItems
+                } label: {
+                    Image(systemName: "server.rack")
+                        .modifier(AppToolbarLabel())
+                }
+                .modifier(NativeControlSound())
+                .accessibilityLabel("Choose Sources")
+                .accessibilityIdentifier("apps.chooseSources")
+            }
+            .appToolbarBackground(visualTheme)
+        }
     }
 
     // MARK: - Classic Toolbar
@@ -211,7 +207,7 @@ struct AppsScreen: View {
 
         if liveContainer.isHosted {
             ToolbarItem(placement: .topBarLeading) {
-                Button { returnToLiveContainer() } label: {
+                appButton { returnToLiveContainer() } label: {
                     ZStack {
                         InstallerIcon(installer: liveContainer.hostInstaller ?? .liveContainer)
                     }
@@ -234,20 +230,22 @@ struct AppsScreen: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             HStack(spacing: 6) {
-                Button { toggleFavorites() } label: {
-                    compactToolbarIcon(favoritesOnly ? "heart.fill" : "heart")
+                appButton { toggleFavorites() } label: {
+                    compactToolbarIcon(filters.favoritesOnly ? "heart.fill" : "heart")
                 }
 
-                .accessibilityLabel(favoritesOnly ? "Show all apps" : "Show favorites only")
-                .accessibilityValue(favoritesOnly ? "Favorites only" : "All apps")
-                .accessibilityAddTraits(favoritesOnly ? .isSelected : [])
+                .accessibilityLabel(filters.favoritesOnly ? "Show all apps" : "Show favorites only")
+                .accessibilityValue(filters.favoritesOnly ? "Favorites only" : "All apps")
+                .accessibilityAddTraits(filters.favoritesOnly ? .isSelected : [])
                 .accessibilityIdentifier("apps.favoritesFilter")
                 Menu {
                     sourceMenuItems
                 } label: {
                     compactToolbarIcon("server.rack")
                 }
+                .modifier(NativeControlSound())
                 .accessibilityLabel("Choose Sources")
+                .accessibilityIdentifier("apps.chooseSources")
             }
             .buttonStyle(.plain)
         }
@@ -284,63 +282,75 @@ struct AppsScreen: View {
 
     private func toggleFavorites() {
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
-            favoritesOnly.toggle()
+            filters.favoritesOnly.toggle()
         }
     }
 
     @ViewBuilder
     private var sourceMenuItems: some View {
-        if catalog.sources.count > 1 {
-            Button {
-                catalog.showAllSources()
-            } label: {
-                Label("All Sources", systemImage: catalog.selectedSourceIDs.count == catalog.sources.count
-                      ? "checkmark" : "square.stack")
-            }
-            Button("Choose Multiple Sources", systemImage: "checklist") { showingSourceSelection = true }
-            Divider()
-        }
-        ForEach(catalog.sources) { source in
-            Button {
-                catalog.selectSource(source)
-            } label: {
-                if !catalog.isShowingMultipleSources && source.id == catalog.activeSourceID {
-                    Label(source.name, systemImage: "checkmark")
-                } else {
-                    Text(source.name)
-                }
-            }
-        }
-        Divider()
-        Button("Manage Sources", systemImage: "link") { showingSources = true }
+        CatalogSourceMenuItems(chooseMultiple: { showingSourceSelection = true },
+                               manageSources: { showingSources = true })
     }
 
     // MARK: - Catalog List
 
     @ViewBuilder
-    private var catalogContent: some View {
-        let request = CatalogSearch.Request(listing: catalog.listing(in: selectedCategory), query: searchText)
+    private func catalogContent(availableHeight: CGFloat) -> some View {
+        let request = CatalogSearch.Request(listing: catalog.listing(in: filters.category), query: filters.query)
         let visibleApps = displayedApps(for: request)
         // One native list owns both large-title scrolling and pull to refresh.
         List {
-            catalogHeader(count: visibleApps.count)
-                .background { AppsRefreshScrollAnchor(settlement: refreshSettlement) }
-                .listRowInsets(EdgeInsets())
+            if catalog.hasVisibleCatalog {
+                Section {
+                    catalogFilters(count: visibleApps.count)
+                        .background { AppsRefreshScrollAnchor(settlement: refreshSettlement) }
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+                Section {
+                    if visibleApps.isEmpty {
+                        emptyAppsView
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
+                    appRows(visibleApps)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+            } else {
+                Group {
+                    if catalog.isLoading {
+                        ProgressView("Loading apps…")
+                    } else {
+                        ContentUnavailableView("Could Not Load Apps", systemImage: "wifi.exclamationmark",
+                            description: Text(catalog.visibleErrorMessage ?? String(localized: "Try again shortly.")))
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: max(0, availableHeight - 24))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-            if visibleApps.isEmpty {
-                emptyAppsView
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
             }
-            appRows(visibleApps)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
         }
-        .listStyle(.plain)
+        .listStyle(.insetGrouped)
+        .contentMargins(.vertical, 12, for: .scrollContent)
+        .contentMargins(.horizontal, 0, for: .scrollContent)
+        .listSectionSpacing(visualTheme == .ios3 ? 8 : 10)
         .scrollContentBackground(.hidden)
-        .refreshable { await refreshCatalog() }
+        .background {
+            if !visualTheme.usesCustomCanvas { AppCanvasBackground().ignoresSafeArea() }
+        }
+        .overlay(alignment: .top) {
+            if let error = catalog.visibleErrorMessage, catalog.hasVisibleCatalog {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(8)
+                    .background(.regularMaterial, in: Capsule())
+                    .padding(.top, 8)
+            }
+        }
         .task(id: request) { await search.update(request) }
         .onAppear { refreshSettlement.resumeScrollToTop() }
     }
@@ -354,12 +364,11 @@ struct AppsScreen: View {
         if !Task.isCancelled { refreshSettlement.schedule(for: refreshID) }
     }
 
-    private func catalogHeader(count: Int) -> some View {
+    private func catalogFilters(count: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            searchField
             categoryPicker
             if isPortsCategory {
-                Picker("Ports", selection: $selectedPortSection) {
+                Picker("Ports", selection: $filters.portSection.withSelectionSound) {
                     ForEach(PortDistribution.allCases) { section in
                         Text(section.title).tag(section)
                     }
@@ -369,8 +378,8 @@ struct AppsScreen: View {
                 .padding(.vertical, 8)
                 .accessibilityIdentifier("apps.portDistribution")
             }
-            Text(favoritesOnly ? String(localized: "\(count) favorites")
-                 : isPortsCategory && selectedPortSection == .sourceCode
+            Text(filters.favoritesOnly ? String(localized: "\(count) favorites")
+                 : isPortsCategory && filters.portSection == .sourceCode
                  ? String(localized: "\(count) projects") : String(localized: "\(count) apps"))
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(.secondary)
@@ -395,8 +404,8 @@ struct AppsScreen: View {
 
     @ViewBuilder
     private var emptyAppsView: some View {
-        if favoritesOnly {
-            let isFiltered = selectedCategory != nil || !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if filters.favoritesOnly {
+            let isFiltered = filters.category != nil || !filters.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ContentUnavailableView(
                 isFiltered ? "No Matching Favorites" : "No Favorites Yet",
                 systemImage: "heart",
@@ -404,59 +413,20 @@ struct AppsScreen: View {
                     ? "Try another category or search."
                     : "Add apps using the heart in their details or the long-press menu. Favorites are saved for each source.")
             )
-        } else if isPortsCategory && searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        } else if isPortsCategory && filters.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             ContentUnavailableView {
-                Label(selectedPortSection == .readyIPA ? String(localized: "No Ready-to-Install Ports") : String(localized: "No Source Projects"),
-                      systemImage: selectedPortSection == .readyIPA ? "arrow.down.app" : "hammer")
+                Label(filters.portSection == .readyIPA ? String(localized: "No Ready-to-Install Ports") : String(localized: "No Source Projects"),
+                      systemImage: filters.portSection == .readyIPA ? "arrow.down.app" : "hammer")
             } description: {
-                Text(selectedPortSection == .readyIPA
+                Text(filters.portSection == .readyIPA
                      ? String(localized: "Ports with ready IPA builds appear here.")
                      : String(localized: "GitHub projects that require building from source appear here."))
             }
         } else {
             ContentUnavailableView.search(
-                text: searchText.isEmpty ? (selectedCategory ?? String(localized: "Apps")) : searchText
+                text: filters.query.isEmpty ? (filters.category ?? String(localized: "Apps")) : filters.query
             )
         }
-    }
-
-    // MARK: - Search
-
-    private var searchField: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(.secondary)
-            TextField("Search apps", text: $searchText)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-                .accessibilityLabel("Search apps")
-            if !searchText.isEmpty {
-                Button {
-                    searchText = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
-                }
-                .accessibilityLabel("Clear search")
-            }
-        }
-        .font(visualTheme == .ios3 ? .body : .system(size: 16))
-        .padding(.horizontal, 16)
-        .frame(minHeight: visualTheme == .ios3 ? 44 : 48,
-               maxHeight: visualTheme == .ios3 ? nil : 48)
-        .background {
-            if visualTheme == .ios3 {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(.white.shadow(.inner(color: .black.opacity(0.18), radius: 2, y: 1)))
-                    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(ClassicPalette.border, lineWidth: 1) }
-            } else {
-                AppCardSurface(cornerRadius: 24)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, visualTheme == .winter ? 12 : 8)
     }
 
     // MARK: - Category Picker
@@ -469,9 +439,9 @@ struct AppsScreen: View {
         if visualTheme == .winter, !reduceMotion {
             winterSnowScene?.dropCategorySnow(from: categorySnowID(category))
         }
-        guard selectedCategory != category else { return }
+        guard filters.category != category else { return }
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
-            selectedCategory = category
+            filters.category = category
         }
     }
 
@@ -504,11 +474,11 @@ struct AppsScreen: View {
     }
 
     private func classicCategoryButton(_ title: String, category: String?) -> some View {
-        Button { selectCategory(category) } label: {
+        appButton { selectCategory(category) } label: {
             Text(title).font(.subheadline.weight(.bold))
         }
-        .buttonStyle(ClassicButtonStyle(prominent: selectedCategory == category))
-        .accessibilityAddTraits(selectedCategory == category ? .isSelected : [])
+        .buttonStyle(ClassicButtonStyle(prominent: filters.category == category))
+        .accessibilityAddTraits(filters.category == category ? .isSelected : [])
     }
 
     // MARK: iOS 26 Liquid Glass
@@ -543,9 +513,9 @@ struct AppsScreen: View {
     ) -> some View {
 
         let isSelected =
-            selectedCategory == category
+            filters.category == category
 
-        return Button {
+        return appButton {
             selectCategory(category)
 
         } label: {
@@ -612,9 +582,9 @@ struct AppsScreen: View {
     ) -> some View {
 
         let isSelected =
-            selectedCategory == category
+            filters.category == category
 
-        return Button {
+        return appButton {
             selectCategory(category)
 
         } label: {
@@ -674,5 +644,37 @@ private struct AppsTabEvents: ViewModifier {
                 if !navigationPath.isEmpty { navigationPath.removeAll() }
                 settlement.scrollToTop(animated: !reduceMotion)
             }
+    }
+}
+
+private struct CatalogSourceMenuItems: View {
+    @EnvironmentObject private var catalog: CatalogStore
+    let chooseMultiple: () -> Void
+    let manageSources: () -> Void
+
+    var body: some View {
+        if catalog.sources.count > 1 {
+            appButton {
+                catalog.showAllSources()
+            } label: {
+                Label("All Sources", systemImage: catalog.selectedSourceIDs.count == catalog.sources.count
+                      ? "checkmark" : "square.stack")
+            }
+            appButton("Choose Multiple Sources", systemImage: "checklist") { chooseMultiple() }
+            Divider()
+        }
+        ForEach(catalog.sources) { source in
+            appButton {
+                catalog.selectSource(source)
+            } label: {
+                if !catalog.isShowingMultipleSources && source.id == catalog.activeSourceID {
+                    Label(source.name, systemImage: "checkmark")
+                } else {
+                    Text(source.name)
+                }
+            }
+        }
+        Divider()
+        appButton("Manage Sources", systemImage: "link") { manageSources() }
     }
 }

@@ -36,10 +36,10 @@ struct ReleasePatchNotesSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     if visualTheme == .ios3 {
-                        Button { dismiss() } label: { Text("Done").modifier(AppToolbarLabel()) }
+                        appButton { dismiss() } label: { Text("Done").modifier(AppToolbarLabel()) }
                             .buttonStyle(.plain)
                     } else {
-                        Button("Done") { dismiss() }
+                        appButton("Done") { dismiss() }
                     }
                 }
                 .appToolbarBackground(visualTheme)

@@ -91,6 +91,45 @@ final class AppDescriptionTests: XCTestCase {
 
     // MARK: - Test cases
 
+    func testShortSourceDescriptionWinsFromFirstFrameAndNeverSwaps() throws {
+        let source = try app(["name": "Cyanide-terminus", "localizedDescription": "  Source-specific terminal build. ",
+                              "subtitle": "Terminal for iOS"])
+        let copy = AppDetailCopy(app: source, source: .builtIn, revision: 0, discoveryEnabled: true)
+        XCTAssertFalse(copy.needsLookup)
+        XCTAssertEqual(copy.subtitle, "Terminal for iOS")
+        XCTAssertEqual(copy.about(nil), .text("Source-specific terminal build."))
+        let unrelated = GitHubAppDescription(description: "Different project text", subtitle: "Old title")
+        XCTAssertEqual(copy.about(.init(request: copy, summary: unrelated)), copy.about(nil))
+    }
+
+    func testRequestPlaceholderWaitsForTheMatchingProjectWithoutShowingAnotherSource() throws {
+        let source = try app(["name": "FilzaJailed27", "localizedDescription": "GitHub project request: owner/app",
+                              "subtitle": "GitHub project request: owner/app"])
+        let copy = AppDetailCopy(app: source, source: .builtIn, revision: 0, discoveryEnabled: true)
+        XCTAssertTrue(copy.needsLookup)
+        XCTAssertNil(copy.subtitle)
+        XCTAssertEqual(copy.about(nil), .loading)
+        let summary = GitHubAppDescription(description: "Project introduction", subtitle: "Project")
+        let response = AppDetailCopy.Response(request: copy, summary: summary)
+        XCTAssertEqual(copy.about(response), .text("Project introduction"))
+        var second = RepositorySource.builtIn
+        second.url = "https://example.com/second.json"
+        let other = AppDetailCopy(app: source, source: second, revision: 0, discoveryEnabled: true)
+        XCTAssertEqual(other.about(response), .loading)
+        let cleared = AppDetailCopy(app: source, source: .builtIn, revision: 1, discoveryEnabled: true)
+        XCTAssertEqual(cleared.about(response), .loading)
+        XCTAssertEqual(copy.about(.init(request: copy, summary: nil)), .unavailable)
+    }
+
+    func testMissingDescriptionKeepsSubtitleAsAnOfflineFallback() throws {
+        let source = try app(["subtitle": "Purpose from the catalog"])
+        let copy = AppDetailCopy(app: source, source: .builtIn, revision: 0, discoveryEnabled: true)
+        XCTAssertEqual(copy.about(nil), .loading)
+        XCTAssertEqual(copy.about(.init(request: copy, summary: nil)), .text("Purpose from the catalog"))
+        let localOnly = AppDetailCopy(app: source, source: .builtIn, revision: 0, discoveryEnabled: false)
+        XCTAssertEqual(localOnly.about(nil), .text("Purpose from the catalog"))
+    }
+
     func testExtractsPurposeAndFeaturesWithoutBadgesOrSetupNoise() throws {
         let html = """
         <article class='markdown-body'>

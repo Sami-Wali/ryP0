@@ -30,6 +30,7 @@ enum InstallerClient {
         case .altStore: try await openAltStore(ipaURL, open: open)
         case .sideStore: try await openSideStore(ipaURL, open: open)
         case .zeus: try await openZeus(ipaURL, open: open)
+        case .feather: try await openFeather(ipaURL, open: open)
         }
     }
 
@@ -200,6 +201,22 @@ enum InstallerClient {
     static func openZeus(_ ipaURL: String, open: ((URL) async -> Bool)? = nil) async throws {
         let url = try downloadURL(ipaURL)
         try await self.open(scheme: "zeus", path: "install", ipaURL: url, name: "Zeus", open: open)
+    }
+
+    // MARK: - Feather
+
+    /// Feather reads everything after `/install/` verbatim and requires it to
+    /// start with `https://`, so the link must not be a query or encoded again.
+    /// It asks before downloading, then the user signs and installs from its library.
+    static func openFeather(_ ipaURL: String, open: ((URL) async -> Bool)? = nil) async throws {
+        let url = try downloadURL(ipaURL)
+        guard let link = URL(string: "feather://install/\(url.absoluteString)") else {
+            throw InstallerError.invalidDownload
+        }
+        let accepted: Bool
+        if let open { accepted = await open(link) }
+        else { accepted = await UIApplication.shared.open(link) }
+        guard accepted else { throw InstallerError.appUnavailable("Feather") }
     }
 
     // MARK: - Download URL

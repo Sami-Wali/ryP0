@@ -39,7 +39,8 @@ final class DownloadMenuStabilityTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(400))
             host.view.layoutIfNeeded()
             let triggers = descendants(host.view).compactMap { $0 as? UIButton }.filter { $0.menu != nil }
-            let trigger = try XCTUnwrap(triggers.first { $0.accessibilityIdentifier == "settings.theme" } ?? triggers.first)
+            // SwiftUI can defer populating the menu until its first presentation.
+            let trigger = try XCTUnwrap(triggers.first { $0.accessibilityIdentifier == "settings.language" } ?? triggers.first)
             let interaction = try XCTUnwrap(trigger.interactions.compactMap { $0 as? UIContextMenuInteraction }.first)
             defer { interaction.dismissMenu() }
             trigger.performPrimaryAction()
@@ -73,14 +74,15 @@ final class DownloadMenuStabilityTests: XCTestCase {
             try XCTUnwrap(image.pngData()).write(to: URL(fileURLWithPath:
                 "/tmp/ryp0-download-menu-\(appearance.rawValue).png"))
             let menu = try XCTUnwrap(trigger.menu)
-            let light = try XCTUnwrap(actions(in: menu).first { $0.title == AppAppearance.light.title })
+            let title = AppLanguage.japanese.nativeName
+            let action = try XCTUnwrap(actions(in: menu).first { $0.title == title })
             // Invoke the real menu's UIAction once through UIKit, rather than
             // substituting a test closure for the app's selection handler.
             let selection = UIButton(type: .system)
-            selection.addAction(light, for: .touchUpInside)
+            selection.addAction(action, for: .touchUpInside)
             selection.sendActions(for: .touchUpInside)
             try await Task.sleep(for: .milliseconds(200))
-            XCTAssertEqual(defaults.integer(forKey: "ryp0.native.appearance"), AppAppearance.light.rawValue)
+            XCTAssertNotNil(host.presentedViewController, "Selecting a new language must present the restart prompt.")
             downloads.cancel(id)
         }
     }

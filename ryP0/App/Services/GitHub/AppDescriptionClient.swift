@@ -8,6 +8,50 @@ struct GitHubAppDescription: Codable, Equatable, Sendable {
     let subtitle: String
 }
 
+/// A source's own description is authoritative, even when it is short. Only
+/// missing copy and import placeholders need a GitHub lookup. The request key
+/// also prevents a late response from a different source or variant appearing.
+struct AppDetailCopy: Equatable, Sendable {
+    let id: CatalogAppID
+    let name: String
+    let project: URL?
+    let rawDescription: String?
+    let rawSubtitle: String?
+    let revision: Int
+    let description: String?
+    let subtitle: String?
+    let needsLookup: Bool
+
+    init(app: RepositoryApp, source: RepositorySource, revision: Int, discoveryEnabled: Bool) {
+        id = CatalogAppID(sourceID: source.id, sourceURL: source.url, appID: app.id)
+        name = app.name
+        project = GitHubReleaseClient.projectURL(for: app)
+        rawDescription = app.localizedDescription
+        rawSubtitle = app.subtitle
+        self.revision = revision
+        description = GitHubDescriptionParser.catalogCopy(rawDescription, name: app.name)
+        subtitle = GitHubDescriptionParser.catalogCopy(rawSubtitle, name: app.name)
+        needsLookup = discoveryEnabled && project != nil && description == nil
+    }
+
+    struct Response: Sendable {
+        let request: AppDetailCopy
+        let summary: GitHubAppDescription?
+    }
+
+    enum About: Equatable {
+        case loading, unavailable, text(String)
+    }
+
+    func about(_ response: Response?) -> About? {
+        if let description { return .text(description) }
+        guard needsLookup else { return subtitle.map(About.text) }
+        guard let response, response.request == self else { return .loading }
+        if let text = response.summary?.description ?? subtitle { return .text(text) }
+        return .unavailable
+    }
+}
+
 // MARK: - Cached GitHub description client
 
 /// Read-only public metadata. Generated text is extracted from the project's
@@ -189,6 +233,14 @@ enum GitHubDescriptionParser {
         "app requested", "submitted by", "imported from", "request from", "uploaded ipa", "direct ipa link",
         "github project request", "github source request", "ipa link request", "app request:"
     ]
+
+    static func catalogCopy(_ value: String?, name: String) -> String? {
+        guard let text = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty, text.caseInsensitiveCompare(name) != .orderedSame else { return nil }
+        let intro = String(text.prefix(512))
+        guard !containsNoise(intro), !isGenericRepository(intro), !isReleaseNote(intro) else { return nil }
+        return text
+    }
 
     static func shouldImprove(description: String?, subtitle: String?, name: String) -> Bool {
         let raw = sourceText(description: description, subtitle: subtitle) ?? ""

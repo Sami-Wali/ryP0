@@ -28,8 +28,8 @@ struct ContainerSettingsScreen: View {
             Section {
                 if let name = store.linkedFolderName {
                     LabeledContent("Linked Folder", value: name)
-                    Button("Change Folder", action: openFolderPicker)
-                    Button("Disconnect Folder", role: .destructive) {
+                    appButton("Change Folder", action: openFolderPicker)
+                    appButton("Disconnect Folder", role: .destructive) {
                         store.disconnectFolder()
                         Task { await store.refresh(sources: catalog.sources, force: false) }
                     }
@@ -37,11 +37,11 @@ struct ContainerSettingsScreen: View {
                     LabeledContent("Current Host", value: currentHostName)
                     Text("Apps in this \(store.container.title) and its shared folder are available automatically.")
                         .font(.footnote).foregroundStyle(.secondary)
-                    Button("Link a Different Folder", action: openFolderPicker)
+                    appButton("Link a Different Folder", action: openFolderPicker)
                 } else {
                     Text("Choose \(store.container.title)’s folder once to check its installed apps automatically on later visits.")
                         .foregroundStyle(.secondary)
-                    Button("Link \(store.container.title) Folder", action: openFolderPicker)
+                    appButton("Link \(store.container.title) Folder", action: openFolderPicker)
                 }
                 if hasSigningMismatch {
                     Label("The signing App ID differs from this app’s Bundle ID. If Files won’t open the folder, re-sign ryP0 with a matching provisioning profile.",
@@ -56,7 +56,7 @@ struct ContainerSettingsScreen: View {
             .modifier(AppThemedRows())
 
             Section {
-                Button {
+                appButton {
                     Task { await store.refresh(sources: catalog.sources) }
                 } label: {
                     HStack {
@@ -132,7 +132,7 @@ private struct LiveContainerFolderPicker: ViewModifier {
                 }
             }
             .alert("\(store.container.title) Folder", isPresented: Binding(get: { pickerError != nil }, set: { if !$0 { pickerError = nil } })) {
-                Button("OK") { pickerError = nil }
+                appButton("OK") { pickerError = nil }
             } message: { Text(pickerError ?? "") }
     }
 }

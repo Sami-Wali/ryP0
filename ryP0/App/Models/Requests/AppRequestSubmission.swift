@@ -19,6 +19,26 @@ enum AppRequestMethod: String, CaseIterable, Identifiable, Codable {
         case .telegram: "Telegram"
         }
     }
+
+    /// Recognizes the request type from a pasted link. Returns nil when the link
+    /// is incomplete or ambiguous, so the person's own choice is kept.
+    static func detected(from input: String) -> AppRequestMethod? {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = CatalogClient.secureURL(text), let host = url.host?.lowercased() else {
+            // GitHub owners cannot contain dots, unlike a host without a scheme.
+            let isProject = text.range(of: "^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9][A-Za-z0-9._-]*$",
+                                       options: .regularExpression) != nil
+            return isProject ? .github : nil
+        }
+        if ["t.me", "www.t.me", "telegram.me", "www.telegram.me"].contains(host) { return .telegram }
+        let fileType = url.pathExtension.lowercased()
+        if fileType == "json" { return .repository }
+        // A project link is preferred over its release files: it can be updated.
+        if ["github.com", "www.github.com"].contains(host) {
+            return url.pathComponents.filter { $0 != "/" }.count >= 2 ? .github : nil
+        }
+        return ["ipa", "tipa"].contains(fileType) ? .directURL : nil
+    }
 }
 
 // MARK: - Validated request payload

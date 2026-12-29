@@ -97,7 +97,7 @@ struct SearchScreen: View {
             .toolbar {
                 if installer != nil {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Done") { dismiss() }
+                        appButton("Done") { dismiss() }
                     }
                 }
             }

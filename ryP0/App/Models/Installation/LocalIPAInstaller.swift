@@ -12,6 +12,14 @@ enum LocalIPAInstaller: String, CaseIterable, Identifiable {
     case altStore = "AltStore"
     case sideStore = "SideStore"
     case zeus = "Zeus"
+    case feather = "Feather"
+
+    /// Destinations offered in menus, in order. ryC0 is withheld for now; its case
+    /// stays so ryP0 still recognizes ryC0 when running inside it.
+    static let allCases: [LocalIPAInstaller] = [
+        .kagura, .trollStore, .liveContainer, .strata, .zContainer,
+        .altStore, .sideStore, .zeus, .feather
+    ]
 
     var id: String { rawValue }
     var title: String {
@@ -44,6 +52,7 @@ enum LocalIPAInstaller: String, CaseIterable, Identifiable {
         case .altStore: ["altstore-classic", "altstore"]
         case .sideStore: ["sidestore"]
         case .zeus: ["zeus"]
+        case .feather: ["feather"]
         }
     }
 }

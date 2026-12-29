@@ -84,7 +84,7 @@ struct OnboardingSetupScreen: View {
             confirmedShortcutFor = nil
         }
         .alert("Could not open the shortcut link.", isPresented: $shortcutLinkFailed) {
-            Button("OK", role: .cancel) {}
+            appButton("OK", role: .cancel) {}
         }
         .onAppear {
             detectCurrentContainerEnvironment()
@@ -96,7 +96,7 @@ struct OnboardingSetupScreen: View {
     private var topNavigationBar: some View {
         HStack {
             if canGoBack {
-                Button {
+                appButton {
                     withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
                         handleBackNavigation()
                     }
@@ -120,7 +120,7 @@ struct OnboardingSetupScreen: View {
 
             if showsWelcome {
                 if step < 2 && !LiveContainerSession.current.isHosted {
-                    Button {
+                    appButton {
                         skipSetup()
                     } label: {
                         Text("Skip")
@@ -140,7 +140,7 @@ struct OnboardingSetupScreen: View {
                     .accessibilityIdentifier("onboarding.skip")
                 }
             } else {
-                Button {
+                appButton {
                     isCompleted = true
                 } label: {
                     Image(systemName: "xmark")
@@ -326,7 +326,7 @@ struct OnboardingSetupScreen: View {
     private var containerSelectionList: some View {
         VStack(spacing: 12) {
             ForEach(OnboardingContainerOption.allCases) { option in
-                Button {
+                appButton {
                     withAnimation(.spring(response: 0.55, dampingFraction: 0.74)) {
                         selectedContainer = option
                     }
@@ -404,7 +404,7 @@ struct OnboardingSetupScreen: View {
                             .multilineTextAlignment(.center)
                     }
 
-                    Button {
+                    appButton {
                         confirmedShortcutFor = container
                     } label: {
                         if openedShortcutFor == container {
@@ -418,7 +418,7 @@ struct OnboardingSetupScreen: View {
             }
 
             // Liquid glass button to choose different container
-            Button {
+            appButton {
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
                     selectedContainer = nil
                 }
@@ -441,7 +441,7 @@ struct OnboardingSetupScreen: View {
     }
 
     private func downloadShortcutButton(container: OnboardingContainerOption, shortcutName: String) -> some View {
-        Button {
+        appButton {
             triggerShortcutDownload(container: container)
         } label: {
             HStack(spacing: 12) {
@@ -569,7 +569,7 @@ struct OnboardingSetupScreen: View {
     @ViewBuilder
     private var bottomButtonSection: some View {
         if step != 1 || selectedContainer != nil {
-            Button {
+            appButton {
                 handleBottomButtonTap()
             } label: {
                 HStack {

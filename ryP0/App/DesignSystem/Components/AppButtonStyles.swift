@@ -66,3 +66,51 @@ struct AppGlassActionSurface<Surface: Shape>: ViewModifier {
         }
     }
 }
+
+// MARK: - Glass Surfaces
+
+/// Interactive glass, tinted when selected. Older systems and the classic theme
+/// keep a soft wash with the same outline.
+struct AppSelectionSurface<Surface: InsettableShape>: ViewModifier {
+    @Environment(\.appVisualTheme) private var theme
+    let color: Color
+    let selected: Bool
+    var interactive = true
+    let shape: Surface
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), theme != .ios3 {
+            content
+                .glassEffect(.regular.tint(selected ? color.opacity(0.35) : nil).interactive(interactive), in: shape)
+                .overlay { outline }
+        } else {
+            content
+                .background(selected ? AnyShapeStyle(color.opacity(0.18)) : AnyShapeStyle(Color(uiColor: .quaternarySystemFill)), in: shape)
+                .overlay { outline }
+        }
+    }
+
+    private var outline: some View {
+        shape.strokeBorder(color.opacity(selected ? 0.55 : 0), lineWidth: 1).allowsHitTesting(false)
+    }
+}
+
+/// Renders neighboring glass together, which is cheaper and keeps edges consistent.
+struct AppGlassGroup: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) { GlassEffectContainer(spacing: 0) { content } }
+        else { content }
+    }
+}
+
+struct AppReadableWidth: ViewModifier {
+    @Environment(\.appVisualTheme) private var theme
+    let width: CGFloat
+    let maximum: CGFloat
+
+    @ViewBuilder func body(content: Content) -> some View {
+        // The classic theme already sets its own margins.
+        if theme == .ios3 { content }
+        else { content.contentMargins(.horizontal, width > maximum + 40 ? (width - maximum) / 2 : nil, for: .scrollContent) }
+    }
+}

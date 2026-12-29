@@ -27,7 +27,7 @@ struct AppScreenshotSection: View {
                     ScrollView(.horizontal) {
                         LazyHStack(alignment: .top, spacing: 12) {
                             ForEach(Array(images.enumerated()), id: \.element.id) { index, screenshot in
-                                Button { preview = screenshot } label: {
+                                appButton { preview = screenshot } label: {
                                     AppScreenshotArtwork(screenshot: screenshot, client: client)
                                 }
                                 .buttonStyle(.plain)

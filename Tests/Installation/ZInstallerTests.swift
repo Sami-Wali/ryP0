@@ -358,6 +358,36 @@ final class ZInstallerTests: XCTestCase {
         }
     }
 
+    @MainActor func testFeatherReceivesTheUnmodifiedDownloadURLInItsInstallPath() async throws {
+        for ipa in ["https://example.com/app.ipa",
+                    "https://example.com/My%20App.ipa?token=a%2Bb%3Dc&variant=full+release#download"] {
+            var links: [URL] = []
+            try await InstallerClient.open(ipa, in: .feather) { links.append($0); return true }
+            XCTAssertEqual(links.count, 1)
+            let link = try XCTUnwrap(links.first)
+            XCTAssertEqual(link.scheme, "feather")
+            XCTAssertEqual(link.host, "install")
+            // Mirrors Feather's own parser: the raw text after the first "/install/".
+            let marker = try XCTUnwrap(link.absoluteString.range(of: "/install/"))
+            XCTAssertEqual(String(link.absoluteString[marker.upperBound...]), ipa)
+        }
+    }
+
+    @MainActor func testFeatherRejectsInvalidDownloadsAndReportsUnavailability() async {
+        for ipa in ["http://example.com/app.ipa", "file:///tmp/app.ipa", "not a URL"] {
+            do {
+                try await InstallerClient.openFeather(ipa) { _ in XCTFail("Must not open"); return true }
+                XCTFail("Only valid HTTPS links can be handed off")
+            } catch InstallerError.invalidDownload {} catch { XCTFail("Unexpected error: \(error)") }
+        }
+        do {
+            try await InstallerClient.openFeather("https://example.com/app.ipa") { _ in false }
+            XCTFail("A rejected handoff must be reported")
+        } catch InstallerError.appUnavailable(let name) {
+            XCTAssertEqual(name, "Feather")
+        } catch { XCTFail("Unexpected error: \(error)") }
+    }
+
     @MainActor func testAltStoreTriesTheLegacySchemeOnlyAfterTheClassicOpenIsRejected() async throws {
         var schemes: [String] = []
         try await InstallerClient.openAltStore("https://example.com/app.ipa") {
@@ -459,5 +489,6 @@ final class ZInstallerTests: XCTestCase {
         let schemes = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "LSApplicationQueriesSchemes") as? [String])
         XCTAssertTrue(schemes.contains("zcontainer"))
         XCTAssertTrue(schemes.contains("zeus"))
+        XCTAssertTrue(schemes.contains("feather"))
     }
 }

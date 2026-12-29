@@ -232,6 +232,15 @@ struct CatalogAppCard: View {
 
                 metadataBadge(Text(categoryLabel), systemImage: categorySymbol(for: categoryLabel))
             }
+            if card.hasTIPA, let symbol = MenuIcons.trollStore {
+                Image(uiImage: symbol)
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.55), radius: 1)
+            }
         }
         .lineLimit(1)
         .foregroundStyle(.white)
@@ -310,7 +319,7 @@ struct CatalogAppCard: View {
     var body: some View {
         let cardStatus = AppCardStatus.forCard(card)
 
-        Button(
+        appButton(
             action: onOpen
         ) {
 
@@ -337,7 +346,7 @@ struct CatalogAppCard: View {
         )
 
         .accessibilityLabel(
-            [String(localized: "View \(app.name)"), categoryLabel, sourceLabel].compactMap { $0 }.joined(separator: ", ")
+            [String(localized: "View \(app.name)"), categoryLabel, card.hasTIPA ? "TIPA" : nil, sourceLabel].compactMap { $0 }.joined(separator: ", ")
         )
         .accessibilityValue(visualTheme == .ios3 ? "" : card.isSourceOnlyPort
             ? String(localized: "Build It Yourself") : cardStatus.localizedLabel)
@@ -351,7 +360,7 @@ struct CatalogAppCard: View {
         .alert("App Icon", isPresented: Binding(
             get: { iconMessage != nil }, set: { if !$0 { iconMessage = nil } }
         )) {
-            Button("OK") { iconMessage = nil }
+            appButton("OK") { iconMessage = nil }
         } message: { Text(iconMessage ?? "") }
         .overlay(
             alignment: (visualTheme == .ios3 && dynamicTypeSize.isAccessibilitySize) ? .bottomTrailing : .trailing
@@ -360,7 +369,7 @@ struct CatalogAppCard: View {
             if card.isSourceOnlyPort {
                 sourceProjectAction
             } else if let url = card.browserDownloadURL {
-                Button { openURL(url) } label: { installActionLabel }
+                appButton { openURL(url) } label: { installActionLabel }
                     .buttonStyle(.plain)
                     .accessibilityHint("Downloads open in Safari and are not saved in ryP0.")
                     .accessibilityIdentifier("app.browserDownload.\(app.id)")
@@ -375,7 +384,7 @@ struct CatalogAppCard: View {
                         projectInstallMenu(installers: installers)
                     } else {
 
-                    Button {
+                    appButton {
                         Task {
                             await installLatest()
                         }
@@ -403,7 +412,7 @@ struct CatalogAppCard: View {
                                     ) != nil {
 
                                     Menu(version.displayVersion) {
-                                        Button(version.packageDownloadTitle) { startDownload(version) }
+                                        appButton(verbatim: version.packageDownloadTitle) { startDownload(version) }
                                         registeredInstallerOptions(version: version)
                                     }
                                 }
@@ -419,6 +428,7 @@ struct CatalogAppCard: View {
             } label: {
                 installActionLabel
             }
+            .modifier(NativeControlSound())
             .accessibilityIdentifier("app.installMenu.\(app.id)")
             .buttonBorderShape(visualTheme == .ios3 ? .roundedRectangle(radius: 6) : .capsule)
             .contentShape([.interaction, .hoverEffect, .contextMenuPreview], installActionShape)
@@ -450,7 +460,7 @@ struct CatalogAppCard: View {
             )
         ) {
 
-            Button("OK") {
+            appButton("OK") {
                 installError = nil
             }
 
@@ -468,14 +478,15 @@ struct CatalogAppCard: View {
 
         let isFavorite = favorites.contains(app.id, source: source.url)
         let multipleMembers = app.hasMultipleProjectMembers
-        Button(isFavorite ? "Remove Favorite" : "Add to Favorites",
-               systemImage: isFavorite ? "heart.slash" : "heart") {
+        appButton(isFavorite ? "Remove Favorite" : "Add to Favorites",
+               systemImage: isFavorite ? "heart.slash" : "heart",
+               sound: isFavorite ? .unfavorite : .favorite) {
             favorites.toggle(app.id, source: source.url)
         }
         if multipleMembers {
-            Button("Choose App and Version", systemImage: "list.bullet") { onOpen() }
+            appButton("Choose App and Version", systemImage: "list.bullet") { onOpen() }
         } else if !card.isSourceOnlyPort {
-            Button(card.browserDownloadURL != nil ? String(localized: "Copy Download Page Link") : String(localized: "Copy Latest IPA Link"), systemImage: "doc.on.doc") {
+            appButton(verbatim: card.browserDownloadURL != nil ? String(localized: "Copy Download Page Link") : String(localized: "Copy Latest IPA Link"), systemImage: "doc.on.doc") {
                 Task { await copyLatestLink() }
             }
         }
@@ -498,17 +509,17 @@ struct CatalogAppCard: View {
             }
         }
         if !card.isSourceOnlyPort {
-            Button("Copy Bundle ID", systemImage: "number") {
+            appButton("Copy Bundle ID", systemImage: "number") {
                 UIPasteboard.general.string = card.bundleID
             }
         }
         if let iconURL = CatalogClient.secureURL(app.iconURL) {
             Divider()
-            Button("Save Icon to Photos", systemImage: "square.and.arrow.down") {
+            appButton("Save Icon to Photos", systemImage: "square.and.arrow.down") {
                 Task { await saveIconToPhotos() }
             }
             .disabled(isSavingIcon)
-            Button("Copy Icon URL", systemImage: "link") {
+            appButton("Copy Icon URL", systemImage: "link") {
                 UIPasteboard.general.url = iconURL
             }
         }
@@ -588,7 +599,7 @@ struct CatalogAppCard: View {
     // MARK: - Supporting Views and Actions
 
     private var sourceProjectAction: some View {
-        Button {
+        appButton {
             if let project = GitHubReleaseClient.projectURL(for: app) { openURL(project) }
             else { onOpen() }
         } label: {
@@ -622,13 +633,13 @@ struct CatalogAppCard: View {
                 Menu(member.name) { projectInstallOptions(member, installers: installers) }
             }
         }
-        Button("View All Versions", systemImage: "clock.arrow.circlepath") { onOpen() }
+        appButton("View All Versions", systemImage: "clock.arrow.circlepath") { onOpen() }
     }
 
     @ViewBuilder private func projectInstallOptions(_ member: GitHubProjectMember, installers: [LocalIPAInstaller]) -> some View {
         if let version = member.preferredInstallVersion(format: preferredFormat),
            CatalogClient.secureURL(version.downloadURL) != nil {
-            Button(version.packageDownloadTitle, systemImage: "arrowshape.down.fill") {
+            appButton(verbatim: version.packageDownloadTitle, systemImage: "arrowshape.down.fill") {
                 startDownload(version)
             }
             installerMenuOptions(installers, version: version)
@@ -637,7 +648,7 @@ struct CatalogAppCard: View {
 
     @ViewBuilder private func installerMenuOptions(_ installers: [LocalIPAInstaller], version: AppVersion? = nil) -> some View {
         ForEach(installers) { installer in
-            Button {
+            appButton {
                 Task { await installWith(installer, version: version) }
             } label: {
                 InstallerActionLabel(installer: installer)
@@ -650,7 +661,7 @@ struct CatalogAppCard: View {
     @ViewBuilder private func registeredInstallerOptions(version: AppVersion?) -> some View {
         let format = version?.packageFormat ?? app.preferredInstallVersion(format: preferredFormat)?.packageFormat
         ForEach(registeredInstallers.compatible(format: format)) { installer in
-            Button {
+            appButton {
                 Task { await installRegistered(installer, version: version) }
             } label: {
                 Label("Install in \(installer.name)", systemImage: "shippingbox")

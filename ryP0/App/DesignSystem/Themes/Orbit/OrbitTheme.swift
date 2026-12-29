@@ -78,25 +78,27 @@ struct OrbitBackground: View {
     // MARK: - Supporting Views and Actions
 
     private func canvas(phase: Double) -> some View {
-        Canvas { context, size in
-            context.fill(
-                Path(CGRect(origin: .zero, size: size)),
-                with: .linearGradient(
-                    Gradient(colors: [OrbitPalette.void, OrbitPalette.deepSpace, OrbitPalette.void]),
-                    startPoint: .zero,
-                    endPoint: CGPoint(x: size.width, y: size.height)
-                )
-            )
-
-            drawParticles(in: context, size: size, phase: phase)
-            drawWave(in: context, size: size, phase: phase, baseline: 0.54,
-                     amplitude: 0.060, color: OrbitPalette.cyan, width: 1.2)
-            drawWave(in: context, size: size, phase: phase * 0.72 + 1.8, baseline: 0.61,
-                     amplitude: 0.085, color: OrbitPalette.violet, width: 1.0)
-        }
+        Canvas { context, size in Self.draw(in: context, size: size, phase: phase) }
     }
 
-    private func drawWave(in context: GraphicsContext, size: CGSize, phase: Double,
+    static func draw(in context: GraphicsContext, size: CGSize, phase: Double) {
+        context.fill(
+            Path(CGRect(origin: .zero, size: size)),
+            with: .linearGradient(
+                Gradient(colors: [OrbitPalette.void, OrbitPalette.deepSpace, OrbitPalette.void]),
+                startPoint: .zero,
+                endPoint: CGPoint(x: size.width, y: size.height)
+            )
+        )
+
+        drawParticles(in: context, size: size, phase: phase)
+        drawWave(in: context, size: size, phase: phase, baseline: 0.54,
+                 amplitude: 0.060, color: OrbitPalette.cyan, width: 1.2)
+        drawWave(in: context, size: size, phase: phase * 0.72 + 1.8, baseline: 0.61,
+                 amplitude: 0.085, color: OrbitPalette.violet, width: 1.0)
+    }
+
+    private static func drawWave(in context: GraphicsContext, size: CGSize, phase: Double,
                           baseline: Double, amplitude: Double, color: Color, width: CGFloat) {
         var path = Path()
         let step = max(4.0, size.width / 90.0)
@@ -114,7 +116,7 @@ struct OrbitBackground: View {
         context.stroke(path, with: .color(color.opacity(0.08)), lineWidth: width + 12)
     }
 
-    private func drawParticles(in context: GraphicsContext, size: CGSize, phase: Double) {
+    private static func drawParticles(in context: GraphicsContext, size: CGSize, phase: Double) {
         for index in 0..<28 {
             let seed = Double((index * 73 + 19) % 101) / 101.0
             let second = Double((index * 47 + 11) % 97) / 97.0

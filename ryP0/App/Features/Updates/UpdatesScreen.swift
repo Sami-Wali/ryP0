@@ -34,6 +34,7 @@ struct UpdatesScreen: View {
     @EnvironmentObject private var catalog: CatalogStore
     @Environment(\.appTabIsActive) private var tabActive
     @Environment(\.appVisualTheme) private var visualTheme
+    @Environment(\.appCompactTabHeader) private var compactTabHeader
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var emptyStateIconSize: CGFloat = 40
@@ -100,7 +101,7 @@ struct UpdatesScreen: View {
             Picker("Installation Location", selection: Binding(
                 get: { selectedContainer?.rawValue ?? "all" },
                 set: { containerSelection = $0 }
-            )) {
+            ).withSelectionSound) {
                 Label("All Locations", systemImage: "square.stack.3d.up")
                     .tag("all")
                 ForEach(InstalledAppContainer.allCases) { container in
@@ -131,6 +132,7 @@ struct UpdatesScreen: View {
             .padding(.vertical, 6)
             .frame(minHeight: 44)
         }
+        .modifier(NativeControlSound())
         .buttonStyle(.borderless)
         .accessibilityLabel("Installation Location")
         .accessibilityValue(String(localized: "\(locationTitle), \(locationUpdateCount) updates available"))
@@ -169,7 +171,7 @@ struct UpdatesScreen: View {
                 ReleasePatchNotesSheet(entry: entry)
             }
             .navigationTitle("Updates")
-            .navigationBarTitleDisplayMode(visualTheme == .ios3 ? .inline : .large)
+            .navigationBarTitleDisplayMode(compactTabHeader || visualTheme == .ios3 ? .inline : .large)
         }
         .task(id: request) {
             guard let request, loadedFeed?.request != request else { return }
@@ -272,7 +274,7 @@ struct UpdatesScreen: View {
                 : AnyLayout(HStackLayout(spacing: 8))
             layout {
                 ForEach(UpdatesFilter.allCases) { option in
-                    Button { filter = option } label: {
+                    appButton { filter = option } label: {
                         Text(option.title)
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                             .minimumScaleFactor(0.85)
@@ -288,7 +290,7 @@ struct UpdatesScreen: View {
             .padding(.horizontal, 12)
             .padding(.top, 4)
         } else if dynamicTypeSize.isAccessibilitySize {
-            Picker("Show", selection: $filter) {
+            Picker("Show", selection: $filter.withSelectionSound) {
                 ForEach(UpdatesFilter.allCases) { option in
                     Text(option.title).tag(option)
                 }
@@ -296,7 +298,7 @@ struct UpdatesScreen: View {
             .pickerStyle(.menu)
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            Picker("Updates", selection: $filter) {
+            Picker("Updates", selection: $filter.withSelectionSound) {
                 ForEach(UpdatesFilter.allCases) { option in
                     Text(option.title).tag(option)
                 }

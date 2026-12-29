@@ -48,6 +48,7 @@ struct InstallationLocationsScreen: View {
                             }
                         }
                     }
+                    .modifier(NativeControlSound())
                 }
             } footer: {
                 Text("Each installation location has its own app list. Automatic device tracking requires the TrollStore edition of ryP0 installed through TrollStore. For another container, choose its folder once in Files.")

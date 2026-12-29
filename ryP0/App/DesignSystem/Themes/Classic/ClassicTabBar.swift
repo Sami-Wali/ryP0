@@ -20,7 +20,7 @@ struct ClassicTabBar: View {
         HStack(spacing: 0) {
             ForEach(AppTab.allCases) { tab in
                 let localizedTitle = tab.title(for: locale)
-                Button { selection = tab } label: {
+                appButton { selection = tab } label: {
                     VStack(spacing: 3) {
                         Image(systemName: tab.symbol)
                             .font(.system(size: 23, weight: .semibold))

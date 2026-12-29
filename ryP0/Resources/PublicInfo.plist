@@ -40,7 +40,6 @@
 	<string>https://ryp0-control-api.ry0-d3v.workers.dev</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
-		<string>ryc0</string>
 		<string>livecontainer</string>
 		<string>zcontainer</string>
 		<string>kagura</string>
@@ -48,6 +47,7 @@
 		<string>altstore</string>
 		<string>sidestore</string>
 		<string>zeus</string>
+		<string>feather</string>
 	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>

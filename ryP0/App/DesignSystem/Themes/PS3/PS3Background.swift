@@ -18,7 +18,7 @@ struct PS3Background: View {
 
     // MARK: - Artwork
 
-    private static func draw(in context: GraphicsContext, size: CGSize,
+    static func draw(in context: GraphicsContext, size: CGSize,
                              phase: Double, palette: PS3Palette) {
         let bounds = CGRect(origin: .zero, size: size)
         context.fill(Path(bounds), with: .color(palette.void))
