@@ -5879,29 +5879,6 @@
         }
       }
     },
-    "Feather Is Here" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "وصل Feather"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Feather Is Here"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Featherに対応"
-          }
-        }
-      }
-    },
     "Files" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6754,29 +6731,6 @@
         }
       }
     },
-    "Improved Interface" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "واجهة محسّنة"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Improved Interface"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "インターフェイスの改善"
-          }
-        }
-      }
-    },
     "Include both the GitHub owner and project name." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7026,6 +6980,190 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "バージョン%@をインストール"
+          }
+        }
+      }
+    },
+    "Theme Previews" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "معاينة الثيمات"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme Previews"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テーマのプレビュー"
+          }
+        }
+      }
+    },
+    "Swipe through themes in Appearance to preview backgrounds and icons." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسحب بين الثيمات في «المظهر» لمعاينة الخلفيات والأيقونات."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe through themes in Appearance to preview backgrounds and icons."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「外観」でテーマをスワイプして、背景とアイコンを確認できます。"
+          }
+        }
+      }
+    },
+    "Button and Download Sounds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أصوات الأزرار والتنزيلات"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Button and Download Sounds"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ボタンとダウンロードのサウンド"
+          }
+        }
+      }
+    },
+    "Choose Default or PS3 button sounds. Hear when a download starts and finishes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر صوت الأزرار الافتراضي أو صوت PS3. وستسمع تنبيهًا عند بدء التنزيل واكتماله."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Default or PS3 button sounds. Hear when a download starts and finishes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ボタン音は標準とPS3から選べます。ダウンロードの開始と完了も音でお知らせします。"
+          }
+        }
+      }
+    },
+    "GitHub in Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حساب GitHub في الإعدادات"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub in Settings"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定にGitHubアカウントを表示"
+          }
+        }
+      }
+    },
+    "Sign in and see your GitHub photo and username at the top of Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سجّل الدخول لتظهر صورتك واسم مستخدم GitHub أعلى الإعدادات."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in and see your GitHub photo and username at the top of Settings."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインインすると、設定の上部にGitHubのプロフィール画像とユーザー名が表示されます。"
+          }
+        }
+      }
+    },
+    "TIPA Badge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شارة TIPA"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TIPA Badge"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TIPAバッジ"
+          }
+        }
+      }
+    },
+    "Look for the TrollStore icon next to the category when a TIPA file is available." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تظهر أيقونة TrollStore بجانب التصنيف عند توفر ملف TIPA."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look for the TrollStore icon next to the category when a TIPA file is available."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TIPAファイルがある場合は、カテゴリの横にTrollStoreのアイコンが表示されます。"
           }
         }
       }
@@ -7671,29 +7809,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "種類"
-          }
-        }
-      }
-    },
-    "Lag Fixes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حل مشاكل اللاق"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lag Fixes"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "動作の遅延を修正"
           }
         }
       }
@@ -10507,29 +10622,6 @@
         }
       }
     },
-    "Refined app cards, tab bar, and search." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تحسينات على بطاقات التطبيقات وشريط التبويبات والبحث."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Refined app cards, tab bar, and search."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アプリカード、タブバー、検索を改良しました。"
-          }
-        }
-      }
-    },
     "Refresh catalog" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13102,29 +13194,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "よりスムーズなブラウジング"
-          }
-        }
-      }
-    },
-    "Smoother scrolling, searching, and tab switching." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تمرير وبحث وتنقل أكثر سلاسة بين التبويبات."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smoother scrolling, searching, and tab switching."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スクロール、検索、タブの切り替えがよりスムーズになりました。"
           }
         }
       }

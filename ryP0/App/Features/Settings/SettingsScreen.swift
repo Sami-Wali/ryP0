@@ -113,7 +113,6 @@ struct SettingsScreen: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .modifier(SettingsTileSurface(color: controlColor, interactive: false))
-                appCard
                 LazyVGrid(columns: tileColumns, spacing: 12) {
                     sourcesTile
                     installationTile
@@ -147,48 +146,6 @@ struct SettingsScreen: View {
         guard let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else { return nil }
         return Bundle.main.object(forInfoDictionaryKey: "RyP0BuildChannel") as? String == "beta"
             ? Text("Beta \(version)") : Text(verbatim: version)
-    }
-
-    /// Side by side normally, stacked when large text needs the full width.
-    private var cardLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 14))
-    }
-
-    private var appCard: some View {
-        cardLayout {
-            Image("ryp0-icon")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 54, height: 54)
-                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: "ryP0").font(.title3.bold())
-                versionText?.font(.subheadline).foregroundStyle(.secondary)
-            }
-            .accessibilityElement(children: .combine)
-            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
-            if WhatsNewScreen.isCurrentRelease {
-                appButton { showingWhatsNew = true } label: {
-                    Label("What's New", systemImage: "sparkles")
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
-                        .foregroundStyle(controlColor)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 44)
-                        .background(controlColor.opacity(0.16), in: Capsule())
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("settings.whats-new")
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(SettingsTileSurface(color: controlColor, interactive: false))
     }
 
     private var appearanceTile: some View {
@@ -605,14 +562,46 @@ private struct SettingsAccountRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let credential = session.credential, credential.isValid {
-                HStack {
-                    Label { Text(verbatim: "@\(credential.user.login)") } icon: { githubIcon }
-                    Spacer()
-                    appButton("Sign Out", role: .destructive) { Task { await session.signOut() } }
-                        .buttonStyle(.borderless)
+                HStack(spacing: 14) {
+                    avatar(for: credential.user.login)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: "@\(credential.user.login)")
+                            .font(.title3.bold())
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.85)
+                        HStack(spacing: 5) {
+                            if let logo = MenuIcons.github {
+                                Image(uiImage: logo)
+                                    .renderingMode(.template)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 15, height: 15)
+                                    .accessibilityHidden(true)
+                            }
+                            Text(verbatim: "GitHub")
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                    Spacer(minLength: 0)
+                    Menu {
+                        appButton("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                            Task { await session.signOut() }
+                        }
                         .accessibilityIdentifier("settings.signOut")
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                            .frame(width: 36, height: 36)
+                            .background(.quaternary, in: Circle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                    }
+                    .accessibilityLabel("GitHub")
                 }
-                .frame(minHeight: 44)
+                .padding(.vertical, 6)
             } else {
                 appButton { Task { await session.signIn() } } label: {
                     HStack(spacing: 12) {
@@ -642,6 +631,25 @@ private struct SettingsAccountRow: View {
         .task(id: tabActive) {
             if tabActive { await session.refresh() }
         }
+    }
+
+    private func avatar(for login: String) -> some View {
+        AsyncImage(url: URL(string: "https://github.com/\(login).png?size=192")) { phase in
+            if let image = phase.image {
+                image.resizable().scaledToFill()
+            } else {
+                Circle().fill(color.opacity(0.18))
+                    .overlay {
+                        Text(verbatim: login.prefix(1).uppercased())
+                            .font(.title.bold())
+                    }
+            }
+        }
+        .id(login)
+        .frame(width: 58, height: 58)
+        .clipShape(Circle())
+        .overlay(Circle().strokeBorder(.primary.opacity(0.12), lineWidth: 1))
+        .accessibilityHidden(true)
     }
 
     @ViewBuilder private var githubIcon: some View {

@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 struct WhatsNewScreen: View {
     static let release = "2.4"
@@ -37,48 +36,38 @@ struct WhatsNewScreen: View {
 
     private var pageContent: some View {
         VStack(spacing: 18) {
-            featherArtwork
+            Image("ryp0-icon")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 76, height: 76)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .shadow(color: accent.color.opacity(0.28), radius: 12, y: 5)
+                .background {
+                    OnboardingRingsView(tintColor: accent.color).scaleEffect(0.48)
+                }
+                .frame(height: 128)
+                .accessibilityHidden(true)
 
-            VStack(spacing: 6) {
-                Text("What's New in \(Self.release)")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.primary.opacity(0.7))
-
-                Text("Feather Is Here")
-                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                    .accessibilityAddTraits(.isHeader)
-            }
-            .multilineTextAlignment(.center)
+            Text("What's New in \(Self.release)")
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
 
             VStack(spacing: 10) {
+                featureRow("Theme Previews", subtitle: "Swipe through themes in Appearance to preview backgrounds and icons.",
+                           icon: "paintpalette.fill", tint: .purple)
+                featureRow("Button and Download Sounds", subtitle: "Choose Default or PS3 button sounds. Hear when a download starts and finishes.",
+                           icon: "waveform", tint: .rose)
+                featureRow("GitHub in Settings", subtitle: "Sign in and see your GitHub photo and username at the top of Settings.",
+                           icon: "person.crop.circle.fill", tint: .blue)
+                featureRow("TIPA Badge", subtitle: "Look for the TrollStore icon next to the category when a TIPA file is available.",
+                           icon: "tag.fill", tint: .teal)
                 featureRow("Install with Feather", subtitle: "Send apps straight to Feather, then sign and install them there.",
-                           icon: "square.and.arrow.down.fill", tint: .purple)
-                featureRow("Improved Interface", subtitle: "Refined app cards, tab bar, and search.",
-                           icon: "sparkles", tint: .cyan)
-                featureRow("Lag Fixes", subtitle: "Smoother scrolling, searching, and tab switching.",
-                           icon: "bolt.fill", tint: .blue)
+                           icon: "square.and.arrow.down.fill", tint: .cyan)
             }
         }
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
-    }
-
-    private var featherArtwork: some View {
-        ZStack {
-            OnboardingRingsView(tintColor: accent.color)
-                .scaleEffect(0.8)
-
-            if let image = MenuIcons.originalArtwork(for: .feather) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 104, height: 104)
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    .shadow(color: .black.opacity(0.2), radius: 10, y: 5)
-            }
-        }
-        .frame(height: 240)
-        .accessibilityHidden(true)
     }
 
     private func featureRow(_ title: LocalizedStringKey, subtitle: LocalizedStringKey,

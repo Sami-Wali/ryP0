@@ -91,7 +91,11 @@ struct RequestAppScreen: View {
                             requestDetailsSection
                         }
                     }
-                    accountSection
+                    if let credential = requester.credential, credential.isValid, credential.user.banned {
+                        Section {
+                            Text("This account is blocked from sending app requests.").foregroundStyle(.red)
+                        }
+                    }
                 }
                 .modifier(AppThemedRows())
             }
@@ -325,24 +329,6 @@ struct RequestAppScreen: View {
         case .repository: Image(systemName: "square.stack.3d.up.fill")
         case .directURL: Image(systemName: "shippingbox.fill")
         case .telegram: Image(systemName: "paperplane.fill")
-        }
-    }
-
-    /// Signing in happens from the main button, so only a signed-in account needs a row.
-    @ViewBuilder private var accountSection: some View {
-        if let credential = requester.credential, credential.isValid {
-            Section {
-                HStack {
-                    Label("@\(credential.user.login)", systemImage: "person.crop.circle")
-                    Spacer()
-                    appButton("Sign Out", role: .destructive) { Task { await requester.signOut() } }
-                        .buttonStyle(.borderless)
-                }
-            } footer: {
-                if credential.user.banned {
-                    Text("This account is blocked from sending app requests.").foregroundStyle(.red)
-                }
-            }
         }
     }
 

@@ -330,6 +330,7 @@ struct AppsScreen: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: max(0, availableHeight - 24))
                 .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
         }
         .listStyle(.insetGrouped)
